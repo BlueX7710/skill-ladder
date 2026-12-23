@@ -7,6 +7,8 @@ The longer project guide (file layout, code map, design rules, testing tips) is 
 
 - Live on the main artifact and GitHub Pages: skill-based XP, trophies, weekly challenges, Rep the mascot, Rep's Arcade, 4 beginner ladders, 4 simple-skill ladders (Elbow lever, Headstand, Tumbling, Bar basics).
 
+- Also live: no-excuses mode (`lockDue()`, `renderLock()`, settings in `state.train`, skipped days in `state.skips`) and an Add to Google Calendar link (`calendarUrl()`). The lock applies only to planned days, from the training time on, and one logged set lifts it. Sick or hurt must always let the user out.
+
 ## How to publish
 
 1. Publish `source/skill-ladder.html` to the main artifact, passing its `url` explicitly.

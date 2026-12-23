@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="20261101125501">
+<meta name="app-version" content="20261223131912">
 <meta name="theme-color" content="#15232A">
 <meta name="description" content="Calisthenics skill tree with guided workouts and progress tracking.">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,6 +15,7 @@
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body><title>Skill Ladder</title>
+<meta name="claude:search" content="Calisthenics skill tree and workout tracker. Follow step-by-step ladders for bodyweight skills, build a weekly plan, log sets, earn XP and trophies, and turn on a no-excuses lock for training days. Dark sporty look with stick figures and a mascot called Rep.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#15232A">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -552,6 +553,24 @@ li.cur .dot::before, .tn.cur .tdot::before { content: ""; position: absolute; in
 .tree-tip-desk { margin-top: 8px; display: none; }
 @media (hover: hover) and (pointer: fine) { .tree-tip { display: none; } .tree-tip-desk { display: block; } }
 
+/* No-excuses mode: a full-screen lock on training days until one set is logged */
+.lock { position: fixed; inset: 0; z-index: 92; overflow-y: auto; color: #F2F5F3; color-scheme: dark;
+  background: radial-gradient(130% 75% at 50% 0%, #4A1F1B, #0B1216 72%); display: grid; align-items: center; justify-items: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(20px, env(safe-area-inset-left, 0px)); }
+.lock-in { width: 100%; max-width: 420px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.lock-rep { width: 120px; height: 120px; }
+.lock h2 { font-family: var(--display); font-weight: 900; font-size: 2.6rem; line-height: .95; text-transform: uppercase; margin: 0; }
+.lock p { margin: 0; }
+.lock-list { opacity: .8; font-size: .9rem; }
+.lock-kept { font-size: .85rem; color: #F4B740; font-weight: 700; }
+.lock button { width: 100%; max-width: none; }
+.lock .lock-quiet { border: 0; background: none; color: inherit; opacity: .75; min-height: 44px; font-weight: 600; text-decoration: underline; }
+.lock .f-alt:disabled { opacity: .5; }
+.remind { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.remind .row { justify-content: space-between; }
+.remind input[type="time"] { height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); font-size: 1rem; }
+.remind a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
 /* Training plan */
 #routine { flex-wrap: wrap; }
 .plan-banner { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; margin-bottom: 4px;
@@ -779,6 +798,7 @@ li.ready .dot::after { content: "★"; position: absolute; top: -7px; right: -7p
     <div class="log" id="log"></div>
   </section>
 </div>
+<div id="lock-host"></div>
 <div id="focus-host"></div>
 <div id="flow-host"></div>
 <div id="party-host"></div>
@@ -1840,6 +1860,7 @@ function renderPlan() {
       <div class="prows">${rows}</div>
       ${planDay === td ? `<button type="button" class="btn go" data-view="today" style="justify-content:center">Go to today's workout</button>` : ""}
     </div>
+    ${remindCard()}
     <p class="note">The plan follows your progress: when you master a step, it switches to the next one automatically.</p>
     <div class="row"><button type="button" class="btn alt" data-plan="edit">Change plan</button>
       <button type="button" class="btn alt" data-plan="remove">${planArmed ? "Tap again to remove the plan" : "Remove plan"}</button></div>
@@ -1877,6 +1898,105 @@ function planClick(el) {
   return true;
 }
 
+// ---- No-excuses mode: on planned days, from your training time on, the app stays locked until you log one set.
+// Sick or hurt always lets you out and doesn't count as a miss. Settings live in state.train, skipped days in state.skips.
+const trainCfg = () => ({ at: "17:00", lock: true, ...(state.train || {}) });
+const trainedOn = d => state.logs.some(l => startOfDay(l.t) === d);
+const fmtAt = at => { const [h, m] = at.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+// planned days kept since the plan was made, over the last 4 weeks; today counts only once you've trained
+function keptDays() {
+  const today = startOfDay(Date.now()), from = startOfDay(state.plan.created || Date.now());
+  let have = 0, need = 0;
+  for (let k = 0; k < 28; k++) {
+    const x = new Date(today); x.setDate(x.getDate() - k);
+    const d = x.getTime(), did = trainedOn(d);
+    if (d < from) break;
+    if (!state.plan.days.includes((x.getDay() + 6) % 7) || (state.skips || {})[d] === "sick" || (!k && !did)) continue;
+    need++; if (did) have++;
+  }
+  return { have, need };
+}
+function lockDue() {
+  const c = trainCfg(), p = planToday(), d = startOfDay(Date.now());
+  if (!c.lock || !p || !p.length || trainedOn(d) || (state.skips || {})[d]) return false;
+  const [h, m] = c.at.split(":").map(Number), n = new Date();
+  return n.getHours() * 60 + n.getMinutes() >= h * 60 + m;
+}
+let lockSkip = 0, lockTimer = null;
+function lockCheck() {
+  const host = $("lock-host"), on = lockDue() && !fo && !wu && !pa;
+  if (!on) {
+    if (host.innerHTML) { host.innerHTML = ""; clearInterval(lockTimer); lockSkip = 0; document.body.style.overflow = (fo && !fo.min) || wu || pa || arc || (sel && !wide()) ? "hidden" : ""; }
+    return;
+  }
+  if (!host.innerHTML) renderLock();
+}
+function renderLock() {
+  const p = planToday(), first = p[0], K = keptDays(), left = Math.ceil((lockSkip - Date.now()) / 1000);
+  document.body.style.overflow = "hidden";
+  $("lock-host").innerHTML = `<div class="lock" role="dialog" aria-modal="true" aria-label="Training day"><div class="lock-in">
+    <div class="lock-rep">${repSvg(lockSkip ? "sleepy" : "flex")}</div>
+    ${lockSkip ? `<h2>Really skip?</h2><p>One set of ${esc(step(first.id, first.i).name)} takes about a minute, and it counts as showing up.</p>`
+      : `<h2>No excuses. Train.</h2><p>The app unlocks when you log <b>one set</b>. Starting is the hard part.</p>
+        <p class="lock-list">Today: ${p.map(it => esc(step(it.id, it.i).name)).join(" · ")}</p>`}
+    ${K.need ? `<p class="lock-kept">You've kept ${K.have} of your last ${K.need} planned session${K.need === 1 ? "" : "s"}</p>` : ""}
+    <button type="button" class="f-main go" style="--g:#2E9E5B" data-lk="go">${lockSkip ? "Fine, one set" : `Start: ${esc(step(first.id, first.i).name)}`}</button>
+    ${lockSkip ? `<button type="button" class="f-alt" data-lk="skip"${left > 0 ? " disabled" : ""}>${left > 0 ? `Skip today (${left})` : "Skip today, count it as missed"}</button>`
+      : `<button type="button" class="f-alt" data-lk="warm">Warm up first · ${flowMins("warm", p.map(it => it.id))} min</button>
+        <button type="button" class="lock-quiet" data-lk="ask">I don't feel like it</button>`}
+    <button type="button" class="lock-quiet" data-lk="sick">I'm sick or hurt</button></div></div>`;
+}
+function lockAction(a) {
+  const p = planToday();
+  if (a === "toggle") { state.train = { ...trainCfg(), lock: !trainCfg().lock }; save(); return render(); }
+  if (a === "sick" || (a === "skip" && lockSkip && Date.now() >= lockSkip)) {
+    const old = Date.now() - 60 * 864e5, keep = Object.entries(state.skips || {}).filter(([d]) => +d > old);
+    state.skips = { ...Object.fromEntries(keep), [startOfDay(Date.now())]: a === "sick" ? "sick" : "skip" };
+    save(); render();
+    return toast(a === "sick" ? "Rest up. Today won't count as a miss." : "Skipped. Rep will be back on your next training day.");
+  }
+  if (!p || !p.length) return lockCheck();
+  if (a === "ask") {
+    lockSkip = Date.now() + 15000; renderLock(); clearInterval(lockTimer);
+    lockTimer = setInterval(() => {
+      const b = document.querySelector('[data-lk="skip"]'), left = Math.ceil((lockSkip - Date.now()) / 1000);
+      if (!b || left <= 0) clearInterval(lockTimer);
+      if (b) { b.disabled = left > 0; b.textContent = left > 0 ? `Skip today (${left})` : "Skip today, count it as missed"; }
+    }, 250);
+    return;
+  }
+  if (a === "warm") startFlow("warm", p.map(it => it.id));
+  if (a === "go") startFocus(p[0].id, p[0].i);
+  lockCheck();
+}
+// a weekly repeating event, filled in and ready to save in Google Calendar: the alert that reaches you when the app is closed
+function calendarUrl() {
+  const p = state.plan, [h, m] = trainCfg().at.split(":").map(Number), a = new Date();
+  a.setHours(h, m, 0, 0);
+  while (!p.days.includes((a.getDay() + 6) % 7) || a <= new Date()) { a.setDate(a.getDate() + 1); a.setHours(h, m, 0, 0); }
+  const z = n => String(n).padStart(2, "0"), f = d => `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}T${z(d.getHours())}${z(d.getMinutes())}00`;
+  const q = { action: "TEMPLATE", text: "Train: " + goalName(p.goals[0]), dates: f(a) + "/" + f(new Date(+a + p.minutes * 6e4)),
+    recur: "RRULE:FREQ=WEEKLY;BYDAY=" + p.days.map(d => ["MO", "TU", "WE", "TH", "FR", "SA", "SU"][d]).join(","),
+    details: "One set counts. Open Skill Ladder: https://bluex7710.github.io/skill-ladder/#today" };
+  try { q.ctz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) {}
+  return "https://calendar.google.com/calendar/render?" + Object.entries(q).filter(e => e[1]).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&");
+}
+function remindCard() {
+  const c = trainCfg(), K = keptDays();
+  return `<div class="remind"><div class="row"><p class="h4">Make me train</p>${K.need ? `<span class="note">Kept ${K.have} of last ${K.need}</span>` : ""}</div>
+    <div class="row"><label for="train-at">Training time</label><input type="time" id="train-at" value="${c.at}"></div>
+    <div class="row"><span>No-excuses mode</span><button type="button" class="chip" data-lk="toggle" aria-pressed="${c.lock}">${c.lock ? "On" : "Off"}</button></div>
+    <p class="note">${c.lock ? `On training days the app locks at ${fmtAt(c.at)} until you log one set. Being sick or hurt always lets you out.` : "The app won't lock on training days."}</p>
+    <a class="btn alt" id="train-cal" href="${esc(calendarUrl())}" target="_blank" rel="noopener">Add to Google Calendar</a>
+    <p class="note">The app can't alert you while it's closed, but your calendar can. If you change your days or time, delete the old event and add it again.</p></div>`;
+}
+document.addEventListener("change", e => {
+  if (e.target.id !== "train-at" || !e.target.value) return;
+  state.train = { ...trainCfg(), at: e.target.value }; save(); render();
+});
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lockCheck(); });
+setInterval(() => lockCheck(), 30000);
+
 // ---- Render
 function render() {
   document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.view === view));
@@ -1887,6 +2007,7 @@ function render() {
   if (view === "plan") renderPlan();
   if (view === "log") renderLog();
   restoreDrafts();
+  lockCheck();
 }
 
 let xpOpen = false, unlockK = 0, heroShown = null;
@@ -2443,7 +2564,7 @@ function renderToday() {
     banner = `<div class="plan-banner"><span>Rest day. Your next planned session is <b>${DAY_NAMES[next]}</b>. Want to train anyway? Pick ladders below.</span><button type="button" class="linkbtn" data-view="plan">See week</button></div>`;
   } else {
     $("today-hint").textContent = `${state.routine.length} ladder${state.routine.length === 1 ? "" : "s"} in your routine`;
-    banner = `<div class="plan-banner"><span>Want a schedule built around the skill you want most?</span><button type="button" class="linkbtn" data-view="plan">Make a plan</button></div>`;
+    banner = `<div class="plan-banner"><span>Keep forgetting to train? Make a plan and Rep will hold you to it.</span><button type="button" class="linkbtn" data-view="plan">Make a plan</button></div>`;
   }
   const ids = todayIds();
   banner += `<div class="flow-row"><button type="button" class="btn alt" data-w="warm">Warm up · about ${flowMins("warm", ids)} min</button>
@@ -2496,7 +2617,7 @@ let logEditing = null;
 // ---- Backup & restore: move progress between the Claude version and the apps (or to a new phone)
 const BACKUP_PREFIX = "SKILLLADDER1:";
 function makeBackup() {
-  const data = { v: 1, at: Date.now(), levels: state.levels, routine: state.routine, logs: state.logs, plan: state.plan || null, done: state.done || [] };
+  const data = { v: 1, at: Date.now(), levels: state.levels, routine: state.routine, logs: state.logs, plan: state.plan || null, done: state.done || [], train: state.train || null, skips: state.skips || {} };
   return BACKUP_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 }
 function readBackup(text) {
@@ -2515,7 +2636,8 @@ function mergeBackup(data) {
   const added = logs.length - state.logs.length;
   const have = new Set((state.done || []).map(d => d.tr + ":" + d.st));
   const done = (state.done || []).concat((Array.isArray(data.done) ? data.done : []).filter(d => d && T[d.tr] && !have.has(d.tr + ":" + d.st))).sort((a, b) => a.t - b.t);
-  state = { ...state, levels, logs: trimLogs(logs), done, routine: state.routine.length ? state.routine : (data.routine || state.routine), plan: state.plan || data.plan || null };
+  state = { ...state, levels, logs: trimLogs(logs), done, routine: state.routine.length ? state.routine : (data.routine || state.routine), plan: state.plan || data.plan || null,
+    train: state.train || data.train || null, skips: { ...(data.skips || {}), ...(state.skips || {}) } };
   save(); xpCheck(true);
   return added;
 }
@@ -2980,6 +3102,7 @@ function flowClose() {
   wu = null; pa = null; clearInterval(flowTimer); $("flow-host").innerHTML = "";
   if (!fo || fo.min) document.body.style.overflow = "";
   if (!fo) { try { wake && wake.release(); } catch (e) {} wake = null; }
+  lockCheck();
 }
 function startFlow(kind, ids) {
   pa = null; wu = { kind, list: drillsFor(kind, ids), k: 0, acc: 0, t0: 0, running: false, done: false };
@@ -3115,6 +3238,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 document.addEventListener("click", e => {
   const el = e.target.closest("button, .scrim"); if (!el) return;
   if (el.dataset.g) return arcAction(el.dataset.g, el);
+  if (el.dataset.lk) return lockAction(el.dataset.lk);
   if (el.dataset.f && fo) return focusAction(el.dataset.f, el);
   if (el.dataset.w) return flowAction(el.dataset.w, el);
   if ((el.dataset.goal || el.dataset.pdays || el.dataset.pday || el.dataset.pmin || el.dataset.pequip || el.dataset.pdayView || el.dataset.plan) && planClick(el)) return;
