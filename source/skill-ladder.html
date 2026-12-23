@@ -550,6 +550,23 @@ li.cur .dot::before, .tn.cur .tdot::before { content: ""; position: absolute; in
 .lock button { width: 100%; max-width: none; }
 .lock .lock-quiet { border: 0; background: none; color: inherit; opacity: .75; min-height: 44px; font-weight: 600; text-decoration: underline; }
 .lock .f-alt:disabled { opacity: .5; }
+/* Live camera: passes and meal scans use this, never the gallery */
+.cam { position: fixed; inset: 0; z-index: 98; background: #0B1216; color: #F2F5F3; color-scheme: dark; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; text-align: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(16px, env(safe-area-inset-left, 0px)); }
+.cam h2 { margin: 0; font-family: var(--display); font-weight: 900; font-size: 1.8rem; line-height: 1; text-transform: uppercase; }
+.cam p { margin: 6px 0 0; opacity: .85; font-size: .9rem; }
+.cam-view { position: relative; min-height: 0; border-radius: 20px; overflow: hidden; background: #000; display: grid; place-items: center; }
+.cam-view video, .cam-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam .row { justify-content: center; }
+/* Food and strength check-in */
+.fuel { flex-basis: 100%; display: grid; gap: 10px; padding: 14px; margin-bottom: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.fuel .row { justify-content: space-between; }
+.fuel-dots { display: flex; gap: 6px; }
+.fuel-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+.fuel-dots i.on { background: var(--legs); border-color: var(--legs); }
+.fuel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .86rem; }
+.fuel li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.fuel li span { min-width: 0; overflow-wrap: anywhere; }
 .remind { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .remind .row { justify-content: space-between; }
 .remind input[type="time"] { height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); font-size: 1rem; }
@@ -783,6 +800,7 @@ li.ready .dot::after { content: "★"; position: absolute; top: -7px; right: -7p
   </section>
 </div>
 <div id="lock-host"></div>
+<div id="cam-host"></div>
 <div id="focus-host"></div>
 <div id="flow-host"></div>
 <div id="party-host"></div>
@@ -1884,7 +1902,107 @@ function planClick(el) {
 
 // ---- No-excuses mode: on planned days, from your training time on, the app stays locked until you log one set.
 // Sick or hurt always lets you out and doesn't count as a miss. Settings live in state.train, skipped days in state.skips.
-const trainCfg = () => ({ at: "17:00", lock: true, ...(state.train || {}) });
+const trainCfg = () => ({ at: "17:00", lock: true, offFrom: "21:00", offTo: "04:00", ...(state.train || {}) });
+const toMin = at => { const [h, m] = at.split(":").map(Number); return h * 60 + m; };
+// off hours may run past midnight, like 21:00 to 04:00
+const inOff = (n, c) => { const a = toMin(c.offFrom), b = toMin(c.offTo); return a === b ? false : a < b ? n >= a && n < b : n >= a || n < b; };
+// photo passes: a gym photo counts today as trained elsewhere, an out photo pauses the lock for 2 hours
+const GYM_MAX = 2, OUT_MS = 2 * 3600e3;
+const passes = k => (state.passes || []).filter(p => p.k === k);
+const gymLeft = () => Math.max(0, GYM_MAX - passes("gym").filter(p => p.t >= Date.now() - 7 * 864e5).length);
+const outUntil = () => Math.max(0, ...passes("out").map(p => p.t + OUT_MS));
+const outUsed = () => passes("out").some(p => startOfDay(p.t) === startOfDay(Date.now()));
+function usePass(k) {
+  const now = Date.now(), d = startOfDay(now);
+  if (k === "gym" ? !gymLeft() : outUsed()) return;
+  state.passes = [...(state.passes || []).filter(p => p.t > now - 30 * 864e5), { t: now, k }];
+  if (k === "gym") state.skips = { ...(state.skips || {}), [d]: "gym" };
+  save(); render();
+  toast(k === "gym" ? "Gym day counted. Have a good session!" : `You're free until ${new Date(now + OUT_MS).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`);
+}
+// ---- Live camera. There is no file picker anywhere, so a saved picture can't be used. Photos are never stored.
+let cam = null;
+async function openCam(title, hint, onPhoto) {
+  closeCam();
+  const my = cam = { onPhoto, stream: null, shot: false };
+  $("cam-host").innerHTML = `<div class="cam" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div><h2>${esc(title)}</h2><p id="cam-msg" role="status">${esc(hint)}</p></div>
+    <div class="cam-view"><video id="cam-v" autoplay playsinline muted></video><canvas id="cam-c" hidden></canvas></div>
+    <div class="row"><button type="button" class="f-alt" data-cam="x">Cancel</button><button type="button" class="f-alt" data-cam="again" hidden>Retake</button>
+      <button type="button" class="f-main go" style="--g:#2E9E5B" data-cam="snap" disabled>Take photo</button></div></div>`;
+  document.body.style.overflow = "hidden";
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    if (cam !== my) return st.getTracks().forEach(t => t.stop());
+    my.stream = st;
+    const v = $("cam-v"); v.srcObject = st; await v.play().catch(() => {});
+    const b = document.querySelector('[data-cam="snap"]'); if (b) b.disabled = false;
+  } catch (e) {
+    if (cam === my) $("cam-msg").textContent = "The camera isn't available here. Allow it for this app in your phone or browser settings, then try again.";
+  }
+}
+function closeCam() {
+  if (cam && cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+  cam = null; $("cam-host").innerHTML = "";
+  document.body.style.overflow = (fo && !fo.min) || wu || pa || arc || $("lock-host").innerHTML || (sel && !wide()) ? "hidden" : "";
+}
+function camAction(a) {
+  if (a === "x" || !cam) return closeCam();
+  const v = $("cam-v"), c = $("cam-c"), snap = document.querySelector('[data-cam="snap"]'), again = document.querySelector('[data-cam="again"]');
+  if (a === "again") { cam.shot = false; c.hidden = true; again.hidden = true; snap.textContent = "Take photo"; return; }
+  if (!cam.shot) {
+    if (!cam.stream || !v.videoWidth) return;
+    const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+    c.width = v.videoWidth * k; c.height = v.videoHeight * k; c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    cam.shot = true; c.hidden = false; again.hidden = false; snap.textContent = "Use photo"; return;
+  }
+  const done = cam.onPhoto; snap.disabled = true;
+  c.toBlob(b => { closeCam(); if (b) done(b); }, "image/jpeg", .85);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" && cam && cam.stream) closeCam(); });
+
+// ---- Food and strength check-in: protein meals and new bests, on purpose without calories, weight or body-fat numbers
+const FUEL_GOAL = 4, LEDGER = "https://claude.ai/artifact/3Bi1EEQymsA6Db1u9kewGy";
+let askAI = null, fuelBusy = false;
+(async () => {
+  try { const x = window.claude && window.claude.use ? await window.claude.use("sample") : null; if (x && (await x.limits()).images) { askAI = x; if (view === "today") { renderToday(); restoreDrafts(); } } } catch (e) {}
+})();
+const fuelToday = () => (state.fuel || {})[startOfDay(Date.now())] || [];
+function addFuel(n, p) {
+  const d = startOfDay(Date.now()), keep = Object.entries(state.fuel || {}).filter(([k]) => +k > d - 30 * 864e5);
+  state.fuel = { ...Object.fromEntries(keep), [d]: [...fuelToday(), { n: String(n).slice(0, 80), p }] };
+  save();
+}
+function fuelCard() {
+  const F = fuelToday(), big = F.filter(m => m.p == null || m.p >= 15).length, best = prList().filter(p => p.t > Date.now() - 28 * 864e5).length;
+  return `<div class="fuel"><div class="row"><p class="h4">Fuel your muscles</p><span class="fuel-dots" role="img" aria-label="${big} of ${FUEL_GOAL} protein meals today">${Array.from({ length: FUEL_GOAL }, (_, k) => `<i class="${k < big ? "on" : ""}"></i>`).join("")}</span></div>
+    ${F.length ? `<ul>${F.map((m, k) => `<li><span>${esc(m.n)}${Number.isFinite(m.p) ? ` · about ${m.p} g protein` : ""}</span><button type="button" class="x" data-fuel="del" data-k="${k}" aria-label="Remove ${esc(m.n)}">Remove</button></li>`).join("")}</ul>` : `<p class="note">Aim for ${FUEL_GOAL} meals or snacks with a palm of protein: eggs, chicken, fish, tofu, beans, milk or yoghurt. Eat enough to feel full, because muscle needs food to grow.</p>`}
+    <div class="row" style="justify-content:flex-start"><button type="button" class="btn alt" data-fuel="add">+ Protein meal</button>
+      ${askAI ? `<button type="button" class="btn alt" data-fuel="scan"${fuelBusy ? " disabled" : ""}>${fuelBusy ? "Reading your meal…" : "Scan meal"}</button>` : `<a class="linkbtn" style="--g:var(--accent);display:inline-flex;align-items:center;text-decoration:none" href="${LEDGER}" target="_blank" rel="noopener">Scan food in Calorie Ledger</a>`}</div>
+    <p class="note">${best ? `<b>${best} new best${best === 1 ? "" : "s"}</b> in the last 4 weeks. Getting stronger is the best sign you're building muscle.` : "Beat a best and it shows up here. Getting stronger is the best sign you're building muscle."}</p></div>`;
+}
+async function scanMeal(blob) {
+  fuelBusy = true; renderToday(); restoreDrafts();
+  try {
+    const r = await askAI.json('Look at this photo of a meal. Estimate only its protein, using plate, cutlery or hand size for scale. Do not mention calories, weight or body shape. Reply with JSON only: {"name":"short meal name","protein_g":integer,"tip":"one friendly sentence: praise it, or name one easy food to add for more protein"}. If there is no food, reply {"name":"","protein_g":0,"tip":""}.', { images: [blob], cache: false });
+    if (!r || !r.name || !Number.isFinite(+r.protein_g)) toast("No food found in that photo. Try a closer one.");
+    else { addFuel(r.name, Math.max(0, Math.min(200, Math.round(+r.protein_g)))); toast(`${r.name}: about ${Math.round(+r.protein_g)} g protein. ${r.tip || ""}`); }
+  } catch (e) { toast(e && e.code === "not_granted" ? "Meal scans need your permission to ask Claude." : e && e.code === "rate_limited" ? "Too many scans. Wait a minute and try again." : "Couldn't read that photo. Try another one."); }
+  fuelBusy = false; if (view === "today") { renderToday(); restoreDrafts(); }
+}
+function fuelAction(a, el) {
+  if (a === "scan") return askAI && openCam("Scan your meal", "Get the whole plate in the picture.", scanMeal);
+  if (a === "add") addFuel("Protein meal", null);
+  if (a === "del") { const d = startOfDay(Date.now()); state.fuel = { ...state.fuel, [d]: fuelToday().filter((_, k) => k !== +el.dataset.k) }; save(); }
+  renderToday(); restoreDrafts();
+}
+// ---- Android app: hand it the schedule so it can block other apps while Skill Ladder is closed (android/ in the repo)
+const NATIVE = window.SkillNative || null;
+function nativeSync() {
+  if (!NATIVE) return;
+  const c = trainCfg(), d = startOfDay(Date.now()), x = new Date();
+  try { NATIVE.sync(JSON.stringify({ lock: c.lock && !!state.plan, days: state.plan ? state.plan.days : [], at: toMin(c.at), offFrom: toMin(c.offFrom), offTo: toMin(c.offTo), outUntil: outUntil(),
+    clearedDay: trainedOn(d) || (state.skips || {})[d] ? x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate() : 0 })); } catch (e) {}
+}
 const trainedOn = d => state.logs.some(l => startOfDay(l.t) === d);
 const fmtAt = at => { const [h, m] = at.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
 // planned days kept since the plan was made, over the last 4 weeks; today counts only once you've trained
@@ -1893,7 +2011,7 @@ function keptDays() {
   let have = 0, need = 0;
   for (let k = 0; k < 28; k++) {
     const x = new Date(today); x.setDate(x.getDate() - k);
-    const d = x.getTime(), did = trainedOn(d);
+    const d = x.getTime(), did = trainedOn(d) || (state.skips || {})[d] === "gym";
     if (d < from) break;
     if (!state.plan.days.includes((x.getDay() + 6) % 7) || (state.skips || {})[d] === "sick" || (!k && !did)) continue;
     need++; if (did) have++;
@@ -1903,11 +2021,12 @@ function keptDays() {
 function lockDue() {
   const c = trainCfg(), p = planToday(), d = startOfDay(Date.now());
   if (!c.lock || !p || !p.length || trainedOn(d) || (state.skips || {})[d]) return false;
-  const [h, m] = c.at.split(":").map(Number), n = new Date();
-  return n.getHours() * 60 + n.getMinutes() >= h * 60 + m;
+  const x = new Date(), n = x.getHours() * 60 + x.getMinutes();
+  return n >= toMin(c.at) && !inOff(n, c) && Date.now() >= outUntil();
 }
 let lockSkip = 0, lockTimer = null;
 function lockCheck() {
+  nativeSync();
   const host = $("lock-host"), on = lockDue() && !fo && !wu && !pa;
   if (!on) {
     if (host.innerHTML) { host.innerHTML = ""; clearInterval(lockTimer); lockSkip = 0; document.body.style.overflow = (fo && !fo.min) || wu || pa || arc || (sel && !wide()) ? "hidden" : ""; }
@@ -1927,6 +2046,8 @@ function renderLock() {
     <button type="button" class="f-main go" style="--g:#2E9E5B" data-lk="go">${lockSkip ? "Fine, one set" : `Start: ${esc(step(first.id, first.i).name)}`}</button>
     ${lockSkip ? `<button type="button" class="f-alt" data-lk="skip"${left > 0 ? " disabled" : ""}>${left > 0 ? `Skip today (${left})` : "Skip today, count it as missed"}</button>`
       : `<button type="button" class="f-alt" data-lk="warm">Warm up first · ${flowMins("warm", p.map(it => it.id))} min</button>
+        <button type="button" class="f-alt" data-lk="gym"${gymLeft() ? "" : " disabled"}>${gymLeft() ? `I'm at the gym · take a photo (${gymLeft()} left this week)` : "Gym photos used up this week"}</button>
+        <button type="button" class="f-alt" data-lk="out"${outUsed() ? " disabled" : ""}>${outUsed() ? "Out pass used today" : "I'm out · photo for 2 hours off"}</button>
         <button type="button" class="lock-quiet" data-lk="ask">I don't feel like it</button>`}
     <button type="button" class="lock-quiet" data-lk="sick">I'm sick or hurt</button></div></div>`;
 }
@@ -1939,6 +2060,9 @@ function lockAction(a) {
     save(); render();
     return toast(a === "sick" ? "Rest up. Today won't count as a miss." : "Skipped. Rep will be back on your next training day.");
   }
+  if (a === "blocker") return NATIVE && NATIVE.openBlocker();
+  if (a === "gym") return gymLeft() && openCam("Show me the gym", "Take it live: bars, weights or machines. Gallery photos don't work.", () => usePass("gym"));
+  if (a === "out") return !outUsed() && openCam("Where are you?", "Take a live photo of where you are for 2 hours off. Once a day.", () => usePass("out"));
   if (!p || !p.length) return lockCheck();
   if (a === "ask") {
     lockSkip = Date.now() + 15000; renderLock(); clearInterval(lockTimer);
@@ -1969,14 +2093,17 @@ function remindCard() {
   const c = trainCfg(), K = keptDays();
   return `<div class="remind"><div class="row"><p class="h4">Make me train</p>${K.need ? `<span class="note">Kept ${K.have} of last ${K.need}</span>` : ""}</div>
     <div class="row"><label for="train-at">Training time</label><input type="time" id="train-at" value="${c.at}"></div>
+    <div class="row"><span>Never lock between</span><span class="row"><input type="time" id="train-off-a" aria-label="Off hours start" value="${c.offFrom}"><input type="time" id="train-off-b" aria-label="Off hours end" value="${c.offTo}"></span></div>
     <div class="row"><span>No-excuses mode</span><button type="button" class="chip" data-lk="toggle" aria-pressed="${c.lock}">${c.lock ? "On" : "Off"}</button></div>
-    <p class="note">${c.lock ? `On training days the app locks at ${fmtAt(c.at)} until you log one set. Being sick or hurt always lets you out.` : "The app won't lock on training days."}</p>
+    <p class="note">${c.lock ? `${inOff(toMin(c.at), c) ? "Your training time is inside your off hours, so the lock won't start. Change one of them." : `On training days the app locks at ${fmtAt(c.at)} until you log one set, and never between ${fmtAt(c.offFrom)} and ${fmtAt(c.offTo)}.`} Being sick or hurt always lets you out.` : "The app won't lock on training days."}</p>
+    ${NATIVE ? `<button type="button" class="btn alt" data-lk="blocker">Choose apps to block</button>` : `<p class="note">Blocking social media needs the Skill Ladder Android app. A web page can't block other apps.</p>`}
     <a class="btn alt" id="train-cal" href="${esc(calendarUrl())}" target="_blank" rel="noopener">Add to Google Calendar</a>
     <p class="note">The app can't alert you while it's closed, but your calendar can. If you change your days or time, delete the old event and add it again.</p></div>`;
 }
 document.addEventListener("change", e => {
-  if (e.target.id !== "train-at" || !e.target.value) return;
-  state.train = { ...trainCfg(), at: e.target.value }; save(); render();
+  const k = { "train-at": "at", "train-off-a": "offFrom", "train-off-b": "offTo" }[e.target.id];
+  if (!k || !e.target.value) return;
+  state.train = { ...trainCfg(), [k]: e.target.value }; save(); render();
 });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lockCheck(); });
 setInterval(() => lockCheck(), 30000);
@@ -2554,7 +2681,7 @@ function renderToday() {
   banner += `<div class="flow-row"><button type="button" class="btn alt" data-w="warm">Warm up · about ${flowMins("warm", ids)} min</button>
     <button type="button" class="btn alt" data-w="cool">Cool down · ${flowMins("cool", ids)} min</button>
     <button type="button" class="btn alt" data-wreset>${wkArmed ? "Tap again to reset" : "Reset workout"}</button></div>`;
-  $("routine").innerHTML = challengeCard() + arcadeCard() + banner + (usePlan ? "" : chips);
+  $("routine").innerHTML = challengeCard() + fuelCard() + arcadeCard() + banner + (usePlan ? "" : chips);
   const list = usePlan ? planned.map(it => T[it.id]) : TRACKS.filter(t => state.routine.includes(t.id));
   if (!list.length) { $("today").innerHTML = `<div class="empty">Tap ladders above to add them to today's workout.</div>`; return; }
   $("today").innerHTML = list.map(t => {
@@ -2601,7 +2728,7 @@ let logEditing = null;
 // ---- Backup & restore: move progress between the Claude version and the apps (or to a new phone)
 const BACKUP_PREFIX = "SKILLLADDER1:";
 function makeBackup() {
-  const data = { v: 1, at: Date.now(), levels: state.levels, routine: state.routine, logs: state.logs, plan: state.plan || null, done: state.done || [], train: state.train || null, skips: state.skips || {} };
+  const data = { v: 1, at: Date.now(), levels: state.levels, routine: state.routine, logs: state.logs, plan: state.plan || null, done: state.done || [], train: state.train || null, skips: state.skips || {}, passes: state.passes || [], fuel: state.fuel || {} };
   return BACKUP_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
 }
 function readBackup(text) {
@@ -2621,7 +2748,8 @@ function mergeBackup(data) {
   const have = new Set((state.done || []).map(d => d.tr + ":" + d.st));
   const done = (state.done || []).concat((Array.isArray(data.done) ? data.done : []).filter(d => d && T[d.tr] && !have.has(d.tr + ":" + d.st))).sort((a, b) => a.t - b.t);
   state = { ...state, levels, logs: trimLogs(logs), done, routine: state.routine.length ? state.routine : (data.routine || state.routine), plan: state.plan || data.plan || null,
-    train: state.train || data.train || null, skips: { ...(data.skips || {}), ...(state.skips || {}) } };
+    train: state.train || data.train || null, skips: { ...(data.skips || {}), ...(state.skips || {}) },
+    passes: state.passes || data.passes || [], fuel: { ...(data.fuel || {}), ...(state.fuel || {}) } };
   save(); xpCheck(true);
   return added;
 }
@@ -3222,6 +3350,8 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 document.addEventListener("click", e => {
   const el = e.target.closest("button, .scrim"); if (!el) return;
   if (el.dataset.g) return arcAction(el.dataset.g, el);
+  if (el.dataset.cam) return camAction(el.dataset.cam);
+  if (el.dataset.fuel) return fuelAction(el.dataset.fuel, el);
   if (el.dataset.lk) return lockAction(el.dataset.lk);
   if (el.dataset.f && fo) return focusAction(el.dataset.f, el);
   if (el.dataset.w) return flowAction(el.dataset.w, el);

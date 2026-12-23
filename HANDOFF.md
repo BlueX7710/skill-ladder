@@ -9,6 +9,10 @@ The longer project guide (file layout, code map, design rules, testing tips) is 
 
 - Also live: no-excuses mode (`lockDue()`, `renderLock()`, settings in `state.train`, skipped days in `state.skips`) and an Add to Google Calendar link (`calendarUrl()`). The lock applies only to planned days, from the training time on, and one logged set lifts it. Sick or hurt must always let the user out.
 
+- Also live: live-camera passes (`openCam()`, `usePass()`; gym twice a week, out once a day for 2 hours), off hours (`inOff()`, 21:00 to 04:00), protein check-in (`fuelCard()`; the scan needs the `sample` capability). No body-fat, weight or calorie numbers: keep it that way.
+- `android/`: blocker app, a WebView of the live site plus an accessibility service. `nativeSync()` sends it the schedule; `Rules.java` mirrors `lockDue()`. Never run on a phone yet. Build from a short path: Gradle 8.14.3, `assembleRelease --offline`, JDK and SDK in `%LOCALAPPDATA%\SubXBuild`.
+- The main artifact declares `camera`, `sample` (with images), `db` and `user`; a new declaration replaces the whole set.
+
 ## How to publish
 
 1. Publish `source/skill-ladder.html` to the main artifact, passing its `url` explicitly.

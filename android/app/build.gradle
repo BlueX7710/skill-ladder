@@ -1,0 +1,17 @@
+apply plugin: "com.android.application"
+
+android {
+    namespace "io.github.bluex7710.skillladder"
+    compileSdk 36
+    defaultConfig {
+        applicationId "io.github.bluex7710.skillladder"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // signed with this PC's debug key, so a newer APK installs over the old one
+    buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false } }
+    lint { checkReleaseBuilds false }
+}
