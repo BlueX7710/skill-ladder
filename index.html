@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="20261223135321">
+<meta name="app-version" content="20261224062708">
 <meta name="theme-color" content="#15232A">
 <meta name="description" content="Calisthenics skill tree with guided workouts and progress tracking.">
 <meta name="mobile-web-app-capable" content="yes">
@@ -574,14 +574,12 @@ li.cur .dot::before, .tn.cur .tdot::before { content: ""; position: absolute; in
 .cam-view { position: relative; min-height: 0; border-radius: 20px; overflow: hidden; background: #000; display: grid; place-items: center; }
 .cam-view video, .cam-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cam .row { justify-content: center; }
-/* Food and strength check-in */
+/* Food scanner and strength check */
 .fuel { flex-basis: 100%; display: grid; gap: 10px; padding: 14px; margin-bottom: 10px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .fuel .row { justify-content: space-between; }
-.fuel-dots { display: flex; gap: 6px; }
-.fuel-dots i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
-.fuel-dots i.on { background: var(--legs); border-color: var(--legs); }
 .fuel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .86rem; }
 .fuel li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.fuel-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .fuel li span { min-width: 0; overflow-wrap: anywhere; }
 .remind { display: grid; gap: 12px; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
 .remind .row { justify-content: space-between; }
@@ -1593,6 +1591,22 @@ function prList() {
   });
   return out;
 }
+// what got stronger in the last 4 weeks: steps mastered, then your best set now against your best before
+function strengthCheck() {
+  const from = Date.now() - 28 * 864e5, best = {};
+  state.logs.forEach(l => {
+    if (!T[l.tr] || !T[l.tr].steps[l.st] || !l.sets.length) return;
+    const b = best[l.tr + ":" + l.st] ||= { tr: l.tr, st: l.st, old: 0, now: 0 }, v = Math.max(...l.sets), k = l.t < from ? "old" : "now";
+    b[k] = Math.max(b[k], v);
+  });
+  const up = Object.values(best).filter(b => b.old && b.now > b.old).sort((a, b) => b.now / b.old - a.now / a.old).slice(0, 4);
+  const done = (state.done || []).filter(d => d.t >= from && T[d.tr] && T[d.tr].steps[d.st]).slice(-4).reverse();
+  const row = (tr, st, v) => `<li><span>${esc(step(tr, st).name)}</span><b>${v}</b></li>`;
+  return `<div class="fuel"><p class="h4">Strength check · last 4 weeks</p>
+    ${done.length || up.length ? `<ul>${done.map(d => row(d.tr, d.st, "Mastered ★")).join("")}${up.map(b => { const u = isTime(step(b.tr, b.st).unit) ? "s" : " reps"; return row(b.tr, b.st, `${b.old} → ${b.now}${u}`); }).join("")}</ul>
+      <p class="note">Getting stronger is a good sign you're building muscle.</p>`
+      : `<p class="note">Keep logging your sets. When your best set beats the one from over 4 weeks ago, or you master a step, it shows up here.</p>`}</div>`;
+}
 function longestStreak() {
   const days = [...new Set(state.logs.map(l => startOfDay(l.t)))].sort((a, b) => a - b);
   let best = 0, run = 0;
@@ -1976,38 +1990,37 @@ function camAction(a) {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" && cam && cam.stream) closeCam(); });
 
-// ---- Food and strength check-in: protein meals and new bests, on purpose without calories, weight or body-fat numbers
-const FUEL_GOAL = 4, LEDGER = "https://claude.ai/artifact/3Bi1EEQymsA6Db1u9kewGy";
+// ---- Food scanner: names the food and estimates its protein, on purpose without weight or body-fat numbers
+const LEDGER = "https://claude.ai/artifact/3Bi1EEQymsA6Db1u9kewGy";
 let askAI = null, fuelBusy = false;
 (async () => {
   try { const x = window.claude && window.claude.use ? await window.claude.use("sample") : null; if (x && (await x.limits()).images) { askAI = x; if (view === "today") { renderToday(); restoreDrafts(); } } } catch (e) {}
 })();
-const fuelToday = () => (state.fuel || {})[startOfDay(Date.now())] || [];
+// entries without a protein number came from the old + Protein meal button
+const fuelToday = () => ((state.fuel || {})[startOfDay(Date.now())] || []).filter(m => m.p != null);
 function addFuel(n, p) {
   const d = startOfDay(Date.now()), keep = Object.entries(state.fuel || {}).filter(([k]) => +k > d - 30 * 864e5);
   state.fuel = { ...Object.fromEntries(keep), [d]: [...fuelToday(), { n: String(n).slice(0, 80), p }] };
   save();
 }
 function fuelCard() {
-  const F = fuelToday(), big = F.filter(m => m.p == null || m.p >= 15).length, best = prList().filter(p => p.t > Date.now() - 28 * 864e5).length;
-  return `<div class="fuel"><div class="row"><p class="h4">Fuel your muscles</p><span class="fuel-dots" role="img" aria-label="${big} of ${FUEL_GOAL} protein meals today">${Array.from({ length: FUEL_GOAL }, (_, k) => `<i class="${k < big ? "on" : ""}"></i>`).join("")}</span></div>
-    ${F.length ? `<ul>${F.map((m, k) => `<li><span>${esc(m.n)}${Number.isFinite(m.p) ? ` · about ${m.p} g protein` : ""}</span><button type="button" class="x" data-fuel="del" data-k="${k}" aria-label="Remove ${esc(m.n)}">Remove</button></li>`).join("")}</ul>` : `<p class="note">Aim for ${FUEL_GOAL} meals or snacks with a palm of protein: eggs, chicken, fish, tofu, beans, milk or yoghurt. Eat enough to feel full, because muscle needs food to grow.</p>`}
-    <div class="row" style="justify-content:flex-start"><button type="button" class="btn alt" data-fuel="add">+ Protein meal</button>
-      ${askAI ? `<button type="button" class="btn alt" data-fuel="scan"${fuelBusy ? " disabled" : ""}>${fuelBusy ? "Reading your meal…" : "Scan meal"}</button>` : `<a class="linkbtn" style="--g:var(--accent);display:inline-flex;align-items:center;text-decoration:none" href="${LEDGER}" target="_blank" rel="noopener">Scan food in Calorie Ledger</a>`}</div>
-    <p class="note">${best ? `<b>${best} new best${best === 1 ? "" : "s"}</b> in the last 4 weeks. Getting stronger is the best sign you're building muscle.` : "Beat a best and it shows up here. Getting stronger is the best sign you're building muscle."}</p></div>`;
+  const F = fuelToday();
+  return `<div class="fuel"><p class="h4">Food scanner</p>
+    ${F.length ? `<ul>${F.map((m, k) => `<li><span>${esc(m.n)}${Number.isFinite(m.p) ? ` · about ${m.p} g protein` : ""}</span><button type="button" class="x" data-fuel="del" data-k="${k}" aria-label="Remove ${esc(m.n)}">Remove</button></li>`).join("")}</ul>` : ""}
+    ${askAI ? `<button type="button" class="btn go" style="--g:var(--accent)" data-fuel="scan"${fuelBusy ? " disabled" : ""}>${fuelBusy ? "Reading your food…" : "Scan food"}</button><p class="note">Take a live photo and Claude tells you what it is and about how much protein it has.</p>`
+      : `<a class="btn go fuel-link" style="--g:var(--accent)" href="${LEDGER}" target="_blank" rel="noopener">Scan food</a><p class="note">Opens your food scanner in Claude, where you need to be signed in.</p>`}</div>`;
 }
 async function scanMeal(blob) {
   fuelBusy = true; renderToday(); restoreDrafts();
   try {
-    const r = await askAI.json('Look at this photo of a meal. Estimate only its protein, using plate, cutlery or hand size for scale. Do not mention calories, weight or body shape. Reply with JSON only: {"name":"short meal name","protein_g":integer,"tip":"one friendly sentence: praise it, or name one easy food to add for more protein"}. If there is no food, reply {"name":"","protein_g":0,"tip":""}.', { images: [blob], cache: false });
+    const r = await askAI.json('This scanner is only for food and drink. If the photo mainly shows anything else, such as a person, pet, screen or object, treat it as no food. Otherwise estimate only its protein, using plate, cutlery or hand size for scale. Do not mention calories, weight or body shape. Reply with JSON only: {"name":"short meal name","protein_g":integer,"tip":"one friendly sentence: praise it, or name one easy food to add for more protein"}. If there is no food, reply {"name":"","protein_g":0,"tip":""}.', { images: [blob], cache: false });
     if (!r || !r.name || !Number.isFinite(+r.protein_g)) toast("No food found in that photo. Try a closer one.");
     else { addFuel(r.name, Math.max(0, Math.min(200, Math.round(+r.protein_g)))); toast(`${r.name}: about ${Math.round(+r.protein_g)} g protein. ${r.tip || ""}`); }
   } catch (e) { toast(e && e.code === "not_granted" ? "Meal scans need your permission to ask Claude." : e && e.code === "rate_limited" ? "Too many scans. Wait a minute and try again." : "Couldn't read that photo. Try another one."); }
   fuelBusy = false; if (view === "today") { renderToday(); restoreDrafts(); }
 }
 function fuelAction(a, el) {
-  if (a === "scan") return askAI && openCam("Scan your meal", "Get the whole plate in the picture.", scanMeal);
-  if (a === "add") addFuel("Protein meal", null);
+  if (a === "scan") return askAI && openCam("Scan your food", "Get the whole plate in the picture.", scanMeal);
   if (a === "del") { const d = startOfDay(Date.now()); state.fuel = { ...state.fuel, [d]: fuelToday().filter((_, k) => k !== +el.dataset.k) }; save(); }
   renderToday(); restoreDrafts();
 }
@@ -2827,7 +2840,7 @@ function weekSummary() {
     ${tile("day trained|days trained", "days")}${tile("set|sets", "sets")}${tile("rep|reps", "reps")}${tile("time in holds", "secs", fmtS)}${tile("step mastered|steps mastered", "steps")}${tile("XP earned", "xp")}</div></div>`;
 }
 function renderLog() {
-  let html = weekSummary() + trophyShelf() + heatmap();
+  let html = weekSummary() + strengthCheck() + trophyShelf() + heatmap();
   if (!state.logs.length) { $("log").innerHTML = html + `<div class="empty">No sessions yet. Log sets from a skill or from today's workout and they show up here.</div>` + backupHTML(); return; }
   const byDay = {};
   [...state.logs].sort((a, b) => b.t - a.t).slice(0, 150).forEach(l => (byDay[dayKey(l.t)] ||= []).push(l));
