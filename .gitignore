@@ -1,2 +1,6 @@
 # local build output (published copies live at the repository root)
 source/app/
+# the version with example progress, for source/tools/check.mjs, and its pictures
+source/yard/index.html
+source/yard/out/
+source/shots/

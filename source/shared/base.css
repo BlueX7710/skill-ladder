@@ -1,0 +1,48 @@
+/* Shared floor under every design: how the app behaves on a phone, not how it looks. */
+:root { color-scheme: light dark; --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --host-badge: 0px;
+  --side-l: max(16px, var(--safe-l)); --side-r: max(16px, var(--safe-r)); }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+body { margin: 0; overscroll-behavior: none; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+button, a, [role="button"], label { touch-action: manipulation; }
+button, [role="button"], [role="tab"] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+input, textarea, select { font-size: 16px; }
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+a { color: inherit; }
+svg { display: block; }
+[hidden] { display: none !important; }
+button:disabled { cursor: default; }
+.ic { width: 24px; height: 24px; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; }
+/* the skill map keeps its own scrolling and pinch zoom */
+.tree-scroll { position: relative; overflow: auto; touch-action: pan-x pan-y; overscroll-behavior: contain; contain: content; cursor: grab; scrollbar-width: none; }
+.tree-scroll.dragging { cursor: grabbing; user-select: none; }
+.tree-scroll.zooming .tree { will-change: transform; }
+.tree-sizer { position: relative; margin-inline: auto; overflow: hidden; }
+.tree { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+/* games and rep counting: fingers never select or scroll */
+.hop-field { touch-action: none; user-select: none; -webkit-user-select: none; }
+.re-pad, .f-tapzone { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* layers: where every screen that lies over the app sits. Paint them, don't move them. */
+.ladder, .focus, .arc, .lock { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
+.ladder { z-index: 40; } .scrim { position: fixed; inset: 0; z-index: 49; } .panel { position: fixed; inset: auto 0 0; max-height: 92dvh; z-index: 50; overflow: hidden auto; overscroll-behavior: contain; }
+.f-pill { position: fixed; z-index: 35; inset: auto var(--side-r) calc(var(--navh, 64px) + var(--safe-b) + var(--host-badge) + 10px) var(--side-l); }
+.focus { z-index: 60; } #flow-host .focus { z-index: 62; } .arc { z-index: 65; } .lock { z-index: 70; } .cam { position: fixed; inset: 0; z-index: 80; } .party { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; cursor: pointer; } .toast { position: fixed; z-index: 99; pointer-events: none; }
+.f-scrim { position: fixed; inset: 0; z-index: 3; } .f-sheet { position: fixed; inset: auto 0 0; z-index: 4; max-height: 92dvh; overflow: hidden auto; }
+[role="dialog"]:focus { outline: none; }
+.pb-flag { display: none; pointer-events: none; } .focus.pb .pb-flag { display: grid; }
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+[data-live~="p"] { transition: --p .22s linear; }
+/* the camera screen and the hop game: the engine's code depends on these sizes */
+.cam { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; } .cam-view { position: relative; overflow: hidden; } .cam-view video, .cam-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hop-field { position: relative; width: 100%; height: min(56vh, 420px); overflow: hidden; --ground: 56px; } .hop-ground { position: absolute; inset: auto 0 0; height: var(--ground); } .hop-rep { position: absolute; left: 44px; bottom: var(--ground); width: 60px; height: 60px; will-change: transform; }
+.hop-ob { position: absolute; left: 0; bottom: var(--ground); will-change: transform; } .hop-ob svg { width: 100%; height: 100%; } .hop-msg { position: absolute; inset: 26% 12px auto; text-align: center; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

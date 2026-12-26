@@ -1,0 +1,95 @@
+/* ---- Tokens. Day in the light theme, night in the dark one. */
+:root {
+  --sky-1: light-dark(#3FB2FF, #0B1840); --sky-2: light-dark(#B5E8FF, #2B5C94);
+  --cloud: light-dark(#FFFFFF, #35558F); --city: light-dark(#8CCBEE, #142A58); --window: light-dark(#B9E3F8, #FFD35C); --hill: light-dark(#7FD08B, #14484B);
+  --leaf: light-dark(#3FB24F, #1E6B52); --leaf-2: light-dark(#2F9A45, #175843); --leaf-hi: light-dark(#6FD069, #2B8464); --trunk: light-dark(#A56A35, #5B4030);
+  --grass: light-dark(#6CCF4E, #257A52); --grass-2: light-dark(#4DB33F, #1B6246); --grass-hi: light-dark(#A2EB7C, #3F9C6B); --grass-lip: light-dark(#37912F, #124534);
+  --steel: light-dark(#F4F8FB, #8FA8CC); --steel-lip: light-dark(#5E7C93, #30466E); --rope: light-dark(#8A5A2B, #C79A62);
+  --wood: light-dark(#D99A55, #94602E); --wood-hi: light-dark(#F0BE82, #B47D47); --wood-lip: light-dark(#95592A, #54331A); --wood-ink: light-dark(#4A2708, #FFF1DC);
+  --ink: light-dark(#14314A, #F1F6FF); --ink-2: light-dark(#48637A, #B4C6E2);
+  --card: light-dark(#FFFFFF, #1A3466); --card-2: light-dark(#EDF5FA, #12264E); --lip: light-dark(#A9C6D8, #0A1734); --line: light-dark(#D3E3EC, #2C4A82);
+  --gold: #FFC52E; --gold-hi: #FFE07A; --gold-lip: #CF8500; --gold-ink: #3A2300;
+  --bad: light-dark(#D92F2A, #FF8A80); --good: light-dark(#17803D, #6EE79A);
+  --out: #10283D;                                     /* outline round white game lettering */
+  --rep: #FFC83D; --rep-far: #E3A21D; --rep-line: light-dark(#5A3410, #3D2208); --rep-band: #F0483E; --rep-shorts: #2A3B57; --rep-shorts-far: #1F2C42; --rep-shoe: #FFFFFF; --fig-floor: light-dark(#B9D3E0, #35558F);
+  --display: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif; --text: Nunito, "Segoe UI", system-ui, sans-serif;
+  --navh: 74px; --r: 20px; --spring: cubic-bezier(.3, 1.6, .5, 1);
+}
+/* the colour of a muscle group: --g the paint, --g-lip its shaded edge, --g-soft a pale wash, --g-ink readable text in that colour */
+.g-Push { --g: #FF6B3D; --g-lip: #C23F17; --g-soft: light-dark(#FFE7DE, #51303F); --g-ink: light-dark(#B8370F, #FFA98C); }
+.g-Pull { --g: #2F86FF; --g-lip: #1457BE; --g-soft: light-dark(#E0EEFF, #1D4588); --g-ink: light-dark(#1558BD, #9CC6FF); }
+.g-Core { --g: #B45CF2; --g-lip: #7B2FB5; --g-soft: light-dark(#F3E5FF, #402F7C); --g-ink: light-dark(#7F2FBC, #DDB4FF); }
+.g-Legs { --g: #1FC07A; --g-lip: #0F8050; --g-soft: light-dark(#DBF7E9, #17544F); --g-ink: light-dark(#0B7446, #7BEBB6); }
+.g-Balance { --g: #FFB020; --g-lip: #C47800; --g-soft: light-dark(#FFF0D1, #56452F); --g-ink: light-dark(#8F5600, #FFD27A); }
+.g-Mobility { --g: #17BCCB; --g-lip: #0B7F8B; --g-soft: light-dark(#D8F6F8, #175572); --g-ink: light-dark(#0A6E79, #85E9F2); }
+
+body { font: 700 16px/1.4 var(--text); color: var(--ink); background: linear-gradient(var(--sky-1), var(--sky-2) 420px) no-repeat var(--sky-2); min-height: 100dvh; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 5px var(--ink); }
+.y-night { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .y-day { display: none; } :root:not([data-theme="light"]) .y-night { display: block; } }
+:root[data-theme="dark"] .y-day { display: none; } :root[data-theme="dark"] .y-night { display: block; }
+.yard { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cloud { animation: drift 26s ease-in-out infinite alternate; } .c2 { animation-duration: 38s; } @keyframes drift { to { transform: translateX(26px); } }
+.star { animation: twinkle 3.6s ease-in-out infinite; } @keyframes twinkle { 50% { opacity: .25; } }
+
+/* ---- Type. .out is the game lettering: white with a dark outline, for text on the sky or on a colour. */
+h1, h2, h3, .d { font-family: var(--display); font-weight: 400; line-height: 1.05; letter-spacing: .2px; text-wrap: balance; }
+h1 { font-size: 34px; } h2 { font-size: 26px; } h3 { font-size: 20px; }
+.out { color: #fff; -webkit-text-stroke: 5px var(--out); paint-order: stroke fill; }
+.big { font-family: var(--display); font-size: 44px; line-height: 1; }
+.sub { font-size: 15px; color: var(--ink-2); font-weight: 700; } .small { font-size: 14px; color: var(--ink-2); font-weight: 700; }
+
+/* ---- Pieces. Everything you can press is thick: it has a lip and sinks when pressed. */
+.wrap { max-width: 560px; margin-inline: auto; padding: calc(var(--safe-t) + 12px) var(--side-r) calc(var(--navh) + var(--safe-b) + var(--host-badge) + 28px) var(--side-l); }
+.card { background: var(--card); border-radius: var(--r); box-shadow: 0 5px 0 var(--lip); padding: 16px; }
+.well { background: var(--card-2); border-radius: 14px; padding: 12px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 8px 20px 9px; border-radius: 17px; font-family: var(--display); font-size: 20px; line-height: 1.1; text-align: center; text-decoration: none;
+  background: linear-gradient(var(--gold-hi), var(--gold) 45%); color: var(--gold-ink); box-shadow: 0 6px 0 var(--gold-lip), inset 0 2px 0 rgba(255,255,255,.6); transition: transform .09s ease-out, box-shadow .09s ease-out; }
+.btn:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--gold-lip), inset 0 2px 0 rgba(255,255,255,.4); }
+.btn.alt { background: var(--card); color: var(--ink); box-shadow: 0 5px 0 var(--lip), inset 0 0 0 2px var(--line); font-size: 17px; min-height: 50px; } .btn.alt:active { box-shadow: 0 1px 0 var(--lip), inset 0 0 0 2px var(--line); }
+.btn.tint { background: var(--g); color: #fff; box-shadow: 0 6px 0 var(--g-lip), inset 0 2px 0 rgba(255,255,255,.35); } .btn.tint:active { box-shadow: 0 1px 0 var(--g-lip); } .btn.tint > span { -webkit-text-stroke: 4px var(--g-lip); paint-order: stroke fill; }
+.btn:disabled { filter: grayscale(.8); opacity: .6; transform: none; }
+.btn .ic { width: 22px; height: 22px; stroke-width: 2.8; } .btn .ic.solid { fill: currentColor; }
+.ib { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: 0 4px 0 var(--lip); flex: none; } .ib:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lip); } .ib .ic { stroke-width: 2.8; }
+.link { font-weight: 800; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 800; background: var(--card); box-shadow: 0 4px 0 var(--lip), inset 0 0 0 2px var(--line); display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lip), inset 0 0 0 2px var(--line); }
+.chip[aria-pressed="true"], .chip.on { background: var(--gold); color: var(--gold-ink); box-shadow: 0 4px 0 var(--gold-lip); }
+.tag { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 9px; background: var(--g-soft, var(--card-2)); color: var(--g-ink, var(--ink)); font-weight: 800; font-size: 14px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .stack { display: grid; gap: 12px; } .row > .btn { flex: 1; }
+.bar { position: relative; display: block; height: 20px; border-radius: 10px; background: light-dark(#CFE0EA, #0D1D3F); overflow: hidden; box-shadow: inset 0 2px 0 rgba(0,0,0,.14); }
+.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 10px; background: linear-gradient(rgba(255,255,255,.45) 0 34%, transparent 34%), var(--g, var(--gold)); min-width: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.bar b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 14px/1 var(--display); color: #fff; -webkit-text-stroke: 3.5px var(--out); paint-order: stroke fill; }
+.tile { width: var(--s); height: var(--s); border-radius: calc(var(--s) * .28); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--g) 26%, var(--card)), color-mix(in srgb, var(--g) 46%, var(--card))); display: grid; place-items: center; flex: none; box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--g) 40%, transparent); } .tile .fig { width: 88%; height: 88%; }
+/* a painted wooden board, for signs, scoreboards and today's rungs */
+.wood { background: linear-gradient(var(--wood-hi) 0 5px, transparent 5px), repeating-linear-gradient(176deg, transparent 0 13px, rgba(90,45,10,.12) 13px 15px), var(--wood); color: var(--wood-ink); border-radius: 14px; box-shadow: 0 6px 0 var(--wood-lip); }
+input[type="number"], input[type="time"], textarea { background: var(--card-2); border: 2px solid var(--line); border-radius: 13px; min-height: 50px; padding: 0 10px; font-weight: 800; width: 100%; }
+input::placeholder, textarea::placeholder { color: var(--ink-2); opacity: .75; }
+
+/* ---- Rep and his speech bubble */
+.rep { width: 100%; height: 100%; overflow: visible; } .rep .r-skin, .rep circle { fill: var(--rep); } .rep .r-arms-up path, .rep .r-arms-down path { stroke: var(--rep); fill: none; stroke-linecap: round; }
+.rep .r-body { filter: drop-shadow(0 0 0 var(--rep-line)); } .rep .r-skin { stroke: var(--rep-line); stroke-width: 2.4; } .rep .r-band { fill: var(--rep-band); } .rep .r-shadow { fill: rgba(0,0,0,.2); }
+.rep .r-eyes-open circle, .rep .r-mouth-open { fill: var(--rep-line); } .rep .r-eyes-open .r-shine { fill: #fff; } .rep .r-blush { fill: #FF8F6B; opacity: .75; } .rep .r-bi { fill: var(--rep-far); } .rep .r-aura { fill: #FFF3B0; opacity: .5; } .rep .r-star { fill: #FFF3B0; }
+.rep .r-eyes-shut path, .rep .r-eyes-happy path, .rep .r-mouth-smile, .rep .r-mouth-flat, .rep .r-brow, .rep .r-line { fill: none; stroke: var(--rep-line); stroke-width: 2.4; stroke-linecap: round; } .rep .r-line { opacity: .35; }
+.rep .r-zzz text { font: 400 12px var(--display); fill: var(--ink); }
+.rep .r-arms-up, .rep .r-eyes-shut, .rep .r-eyes-happy, .rep .r-mouth-open, .rep .r-mouth-flat { display: none; }
+.rep.m-cheer .r-arms-up, .rep.m-flex .r-arms-up, .rep.m-cheer .r-mouth-open, .rep.m-flex .r-eyes-happy, .rep.m-flex .r-mouth-open, .rep.m-sleepy .r-eyes-shut, .rep.m-sleepy .r-mouth-flat, .rep.m-think .r-mouth-flat { display: block; }
+.rep.m-cheer .r-arms-down, .rep.m-flex .r-arms-down, .rep.m-cheer .r-mouth-smile, .rep.m-flex .r-mouth-smile, .rep.m-flex .r-eyes-open, .rep.m-sleepy .r-eyes-open, .rep.m-sleepy .r-mouth-smile, .rep.m-think .r-mouth-smile { display: none; }
+.rep .r-body { transform-origin: 32px 58px; animation: rep-bob 2.6s ease-in-out infinite; } .rep.m-cheer .r-body { animation: rep-jump .42s ease-out infinite alternate; } .rep.m-flex .r-body { animation: rep-flex .6s ease-in-out infinite alternate; }
+@keyframes rep-bob { 50% { transform: translateY(-1.5px) scaleY(1.025); } } @keyframes rep-jump { from { transform: scale(1.05, .94); } to { transform: translateY(-8px); } } @keyframes rep-flex { from { transform: rotate(-4deg); } to { transform: rotate(4deg) scale(1.05); } }
+.say { position: relative; background: #fff; color: #14314A; border-radius: 16px; padding: 10px 14px; font-weight: 800; font-size: 15px; line-height: 1.3; box-shadow: 0 4px 0 rgba(16,40,61,.22); } .say::after { content: ""; position: absolute; left: 24px; bottom: -9px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+
+/* ---- The bar at the bottom: a steel tray with four big buttons; the open one stands up */
+.tabs { position: fixed; inset: auto 0 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 592px; margin-inline: auto; padding: 8px var(--side-r) calc(8px + var(--safe-b) + var(--host-badge)) var(--side-l);
+  background: light-dark(#1B4468, #0C1A3A); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 0 light-dark(#12324E, #060F24); }
+.tab { height: 58px; border-radius: 16px; display: grid; justify-items: center; align-content: center; gap: 1px; color: #D7E9F7; font: 400 15px/1 var(--display); transition: transform .18s var(--spring); } .tab .ic { width: 26px; height: 26px; stroke-width: 2.5; } .tab:active { transform: scale(.94); }
+.tab[aria-selected="true"] { background: linear-gradient(var(--gold-hi), var(--gold) 45%); color: var(--gold-ink); box-shadow: 0 5px 0 var(--gold-lip); transform: translateY(-10px); }
+
+.toast { position: fixed; left: 50%; top: calc(var(--safe-t) + 12px); transform: translateX(-50%); z-index: 99; width: max-content; max-width: min(440px, calc(100vw - 32px)); background: var(--ink); color: light-dark(#fff, #0B1840); border-radius: 16px; padding: 12px 18px; font-weight: 800; font-size: 15px; box-shadow: 0 5px 0 rgba(0,0,0,.25); animation: drop .35s var(--spring); }
+@keyframes drop { from { transform: translate(-50%, -80px); } } @keyframes rise { from { transform: translateY(100%); } } @keyframes popin { from { transform: scale(.6); opacity: 0; } } @keyframes fadein { from { opacity: 0; } }
+
+/* ---- Frames every part shares */
+/* the row at the top of a full screen: square buttons (.ib) at the sides, the title (.t) between them */
+.topbar { display: flex; align-items: center; gap: 10px; padding: calc(var(--safe-t) + 10px) var(--side-r) 8px var(--side-l); } .topbar > .t { flex: 1; min-width: 0; text-align: center; font: 400 18px/1.1 var(--display); }
+/* a sheet that comes up from the bottom: put it on .panel and .f-sheet, and add .in only when it opens */
+.sheet { background: var(--card); color: var(--ink); border-radius: 28px 28px 0 0; box-shadow: 0 -5px 0 var(--lip); padding: 20px var(--side-r) calc(24px + var(--safe-b) + var(--host-badge)) var(--side-l); max-width: 592px; margin-inline: auto; } .sheet.in { animation: rise .34s cubic-bezier(.2, .9, .3, 1); }
+.scrim, .f-scrim { background: rgba(8, 20, 40, .62); } .scrim.in, .f-scrim.in { animation: fadein .2s; }

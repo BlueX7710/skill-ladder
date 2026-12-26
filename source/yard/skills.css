@@ -1,0 +1,252 @@
+/* ---- Design A, The Yard: Skills, one ladder, one step */
+
+/* a grey-blue Rep for what is still out of reach */
+.k-grey { --g: #7F96B5; --rep: #C6D2E2; --rep-far: #A9B8CE; --rep-line: #4C607A; --rep-band: #8397B4; --rep-shorts: #5C6F8C; --rep-shorts-far: #4F607A; --rep-shoe: #E8EEF6; }
+
+/* ---- Skills: the big tree. The map fills the screen; far = the whole tree, mid = names of your own steps only. --u: how much larger the whole tree is drawn than its first version, so that its coins, signs and scenery keep their size on the screen */
+.k-park { position: fixed; inset: 0; z-index: 0; --bark: light-dark(#A56A35, #6E4C33); --bark-lip: light-dark(#74451C, #3A2618); --bark-hi: light-dark(#C98F55, #8B6444); }
+.tree-scroll.k-scroll { position: absolute; inset: 0; background: linear-gradient(var(--sky-1), var(--sky-2) 76%); }
+.k-art { position: absolute; left: 0; top: 0; overflow: visible; }
+.k-crown > g:first-child { visibility: hidden; } .k-crown use { visibility: visible; }
+.k-dark { fill: var(--leaf-2); stroke: var(--leaf-2); } .k-rim { fill: var(--leaf-hi); stroke: var(--leaf-hi); } .k-leaf { fill: var(--leaf); stroke: var(--leaf); }
+.k-s0 { --leaf: light-dark(#2FA04F, #17604E); --leaf-2: light-dark(#23873F, #104B3E); --leaf-hi: light-dark(#5CC462, #217A61); } .k-s1 { --leaf: light-dark(#3BAE4E, #1D6B52); --leaf-2: light-dark(#2B9143, #155341); --leaf-hi: light-dark(#6BCF66, #2B8664); }
+.k-s2 { --leaf: light-dark(#4FBB4C, #287654); --leaf-2: light-dark(#389D43, #1A5D44); --leaf-hi: light-dark(#80D968, #3A9466); } .k-s3 { --leaf: light-dark(#69C64B, #368257); --leaf-2: light-dark(#49A842, #236747); --leaf-hi: light-dark(#9AE36C, #4DA26A); } .k-s4 { --leaf: light-dark(#8AD14B, #4A8F58); --leaf-2: light-dark(#60B441, #2F7449); --leaf-hi: light-dark(#B8EC72, #68B16D); }
+.k-hi { fill: none; stroke: var(--leaf-hi); stroke-width: 7; stroke-linecap: round; opacity: .5; }
+.k-shade { fill: var(--bark-lip); } .k-bark { fill: var(--bark); } .k-grain { fill: var(--bark-hi); opacity: .8; } .k-sap g { fill: var(--g); stroke: color-mix(in srgb, var(--g) 50%, #fff); stroke-width: 1.6; }
+.far .k-twigs { opacity: .34; }                         /* on the whole tree the bare twigs step back, what you have done shines */
+.k-petal { fill: color-mix(in srgb, var(--g) 58%, #fff); } .k-heart { fill: #FFF1B5; }
+.k-sky { position: absolute; width: calc(1313px * var(--u)); height: calc(1010px * var(--u)); margin-left: calc(-656px * var(--u)); } .k-sky .yard > :not(.y-day, .y-night) { display: none; }
+.k-puff { position: absolute; transform: translate(-50%, -50%); } .k-puff svg { width: 100%; fill: var(--cloud); animation: drift 30s ease-in-out infinite alternate; }
+.k-land { position: absolute; height: calc(1010px * var(--u)); display: flex; } .k-land > span { position: relative; width: calc(1313px * var(--u)); height: calc(1010px * var(--u)); flex: none; } .k-land :is(.y-day, .y-night, .cloud) { display: none !important; }
+:is(.k-sky, .k-land) * { animation: none !important; }                                  /* the scenery holds still: Rep moves, and only one thing can */
+.k-lawn { position: absolute; left: 0; right: 0; bottom: 0; background: var(--grass-2); }
+.k-hint { position: absolute; z-index: 4; transform: translateY(-50%) scale(calc(1 / var(--z))); transform-origin: 0 50%; padding: 6px 10px 7px; border-radius: 11px; background: #fff; color: #14314A; font: 900 14px/1 var(--text); white-space: nowrap; box-shadow: 0 3px 0 rgba(16,40,61,.25); } .k-hint::before { content: ""; position: absolute; left: -6px; top: 50%; margin-top: -6px; border: 6px solid transparent; border-right-color: #fff; border-left: 0; } .k-park:not(.far) .k-hint { display: none; }
+.k-hint.k-up { position: relative; transform: none; justify-self: start; }
+.k-rep { position: absolute; width: calc(180px * var(--u)); height: calc(170px * var(--u)); transform: translate(-50%, -100%); }
+
+/* fruits */
+.tn { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; display: grid; place-items: center; --s: 56px; --wood: light-dark(#D99A55, #A8713E); --wood-lip: light-dark(#95592A, #5E3A1E); }
+.k-nut { position: relative; width: var(--s); height: var(--s); border-radius: 50%; display: grid; place-items: center; }
+.k-nut .fig { width: 88%; height: 88%; overflow: visible; }
+.tn.done .k-nut { background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--g) 22%, var(--card)), color-mix(in srgb, var(--g) 48%, var(--card))); box-shadow: 0 0 0 3.5px #fff, 0 5px 0 3px var(--g-lip); }
+.tn:is(.todo, .shut) .k-nut { --s: 54px; background: radial-gradient(circle at 50% 28%, light-dark(#FFFFFF, #35568F), light-dark(#FFEFD0, #1D3869)); box-shadow: 0 0 0 4px var(--wood), 0 0 0 5.5px var(--wood-lip), 0 5px 0 4.5px var(--wood-lip); }
+/* a locked ladder is grey: the moves are there to see, but not yet to do */
+.tn.shut .k-nut, .k-coin.shut { --g: #7F96B5; --g-lip: #56698A; --rep: #C6D2E2; --rep-far: #A9B8CE; --rep-line: #42556F; --rep-band: #7D91AE; --rep-shorts: #5C6F8C; --rep-shorts-far: #4F607A; --rep-shoe: #F2F6FB; }
+.tn.shut .k-nut { background: radial-gradient(circle at 50% 28%, light-dark(#FFFFFF, #4A5F80), light-dark(#DCE5F0, #2F425F)); box-shadow: 0 0 0 4px light-dark(#A9B8CC, #7086A3), 0 5px 0 4px light-dark(#6E819B, #3F5169); }
+.k-park .k-tag.shut { --wood-lip: light-dark(#86705C, #55453A); }
+.k-park .k-tag.shut { --wood: light-dark(#BFA389, #7C6753); }
+.tn.here { --s: 60px; z-index: 2; } .tn.here .k-nut { background: radial-gradient(circle at 50% 30%, #fff, color-mix(in srgb, var(--g) 34%, #fff)); box-shadow: 0 0 0 3px #fff; }
+.tn.here::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: conic-gradient(var(--gold) calc(var(--at) * 360deg), light-dark(#FFF3CF, #6B5A2A) 0); box-shadow: 0 0 0 3px var(--gold-lip), 0 5px 0 3px var(--gold-lip); }
+/* today's steps glow */
+.tn.now::after { content: ""; position: absolute; z-index: -1; inset: -20px; border-radius: 50%; background: rgba(255,243,176,.4); } @keyframes k-breathe { from { transform: scale(.86); opacity: .9; } to { transform: scale(1.32); opacity: 0; } }
+.tn.last .k-nut { --s: 60px; } .tn.shut .k-nut > .ic { position: absolute; z-index: 1; right: -9px; top: -7px; box-sizing: border-box; width: 25px; height: 25px; padding: 4.5px; border-radius: 50%; background: #56698A; border: 2.5px solid #fff; color: #fff; stroke-width: 3.2; }
+.k-ok { position: absolute; right: -3px; bottom: -5px; width: 24px; height: 24px; border-radius: 50%; background: #1FAE55; color: #fff; border: 2.5px solid #fff; display: grid; place-items: center; } .k-ok .ic { width: 13px; height: 13px; stroke-width: 5; }
+.tnm { position: absolute; top: calc(50% + var(--s) / 2 + 6px); left: 50%; width: 6.52em; margin-left: -3.26em; text-align: center; text-wrap: balance; font: 900 clamp(13.5px, 12.1px / var(--z), 14.3px)/1.04 var(--text); color: #fff; -webkit-text-stroke: 4.5px var(--out); paint-order: stroke fill; }
+.tn.wide .tnm { width: 7.41em; margin-left: -3.705em; } .k-w { font-style: normal; white-space: nowrap; } .tn.here .tnm { color: #FFE27A; top: calc(50% + var(--s) / 2 + 15px); } .tn.sel .k-nut { outline: 4px solid #fff; outline-offset: 6px; }
+.tn:active .k-nut { transform: translateY(3px); }
+
+/* a wooden name tag at the foot of every twig, a board on every limb */
+.k-tag { position: absolute; transform: translate(-50%, -50%); min-width: 72px; max-width: 88px; min-height: 40px; padding: 5px 5px 4px; display: grid; justify-items: center; align-content: center; gap: 1px; border-radius: 9px; text-align: center; box-shadow: 0 4px 0 var(--wood-lip); z-index: 1; }
+.k-tag { --f: clamp(14px, 12.1px / var(--z), 14.3px); } .k-tag b { font: 400 var(--f)/1 var(--display); white-space: nowrap; } .k-tag span { display: flex; align-items: center; gap: 2px; font: 800 var(--f)/1.05 var(--text); } .k-tag .ic { width: 12px; height: 12px; stroke-width: 3; }
+.k-tag::before { content: ""; position: absolute; inset: -7px 0; }                         /* a finger's worth of room */
+.k-board { position: absolute; z-index: 2; transform: translate(-50%, -50%) scale(2.786); padding: 10px 16px 11px; border-radius: 14px; white-space: nowrap; transition: opacity .2s, scale .2s, visibility .2s; }
+.k-park:not(.far) .k-board { opacity: 0; scale: .7; visibility: hidden; }                /* closer by, the sign at the top says where you are */
+.k-board b, .k-where b { display: flex; align-items: center; gap: 8px; font: 400 25px/1 var(--display); } .k-board b::before, .k-where b::before { content: ""; width: 17px; height: 17px; border-radius: 50%; background: var(--g); border: 3px solid #fff; box-shadow: 0 2px 0 var(--wood-lip); } .k-board::after { content: ""; position: absolute; inset: -11px 0; }
+
+/* the whole tree: 24 skills as coins, big enough to know them by their picture and read their name. 4 units here are about 1 px on a phone */
+.k-coin { position: absolute; z-index: 3; width: calc(224px * var(--u)); height: calc(224px * var(--u)); margin: calc(-112px * var(--u)) 0 0 calc(-112px * var(--u)); border-radius: 50%; transition: opacity .2s, scale .2s, visibility .2s; }
+.k-coin::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--g) calc(var(--at) * 360deg), light-dark(#fff, #D5E1F3) 0); box-shadow: 0 calc(13px * var(--u)) 0 light-dark(#1F6E33, #0C3A2D); }
+.k-face { position: absolute; inset: calc(20px * var(--u)); border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--g) 14%, var(--card)), color-mix(in srgb, var(--g) 42%, var(--card))); }
+.k-face .fig { width: 94%; height: 94%; overflow: visible; }
+.k-coin b { position: absolute; top: calc(100% - 16px * var(--u)); left: 50%; width: calc(320px * var(--u)); margin-left: calc(-160px * var(--u)); display: flex; justify-content: center; pointer-events: none; }
+.k-coin b span { pointer-events: auto; padding: calc(11px * var(--u)) calc(22px * var(--u)) calc(12px * var(--u)); border-radius: calc(28px * var(--u)); background: light-dark(#fff, #E9F0FB); color: #14314A; box-shadow: 0 calc(9px * var(--u)) 0 light-dark(#A9C6D8, #7F9AC2); font: 400 calc(54px * var(--u))/1 var(--display); text-align: center; white-space: nowrap; }
+.k-pin { position: absolute; right: calc(-10px * var(--u)); top: calc(-8px * var(--u)); width: calc(78px * var(--u)); height: calc(78px * var(--u)); box-sizing: border-box; border-radius: 50%; border: calc(9px * var(--u)) solid #fff; background: #56698A; color: #fff; display: grid; place-items: center; } .k-pin .ic { width: calc(40px * var(--u)); height: calc(40px * var(--u)); stroke-width: 3.2; }
+.k-coin.full .k-pin { background: var(--gold); color: var(--gold-ink); } .k-coin.full .k-pin .ic { width: calc(46px * var(--u)); height: calc(46px * var(--u)); fill: currentColor; stroke-width: 1.6; } .k-coin.full::before { background: var(--gold); }
+.k-coin.shut b span { background: light-dark(#E4EBF3, #B9C8DE); box-shadow: 0 calc(9px * var(--u)) 0 light-dark(#9DB2C6, #6D83A6); color: #2F4560; }
+/* what is on today is gold and breathes */
+.k-coin.now b span { background: var(--gold); color: var(--gold-ink); box-shadow: 0 calc(9px * var(--u)) 0 var(--gold-lip); }
+.k-coin.now { z-index: 1; } .k-coin.now::after { content: ""; position: absolute; z-index: -1; pointer-events: none; inset: calc(-22px * var(--u)); border-radius: 50%; background: #FFF3B0; animation: k-breathe 1.9s ease-in-out infinite; }
+.k-coin:active { translate: 0 calc(8px * var(--u)); } .k-coin:focus-visible { outline: calc(14px * var(--u)) solid var(--gold); outline-offset: calc(8px * var(--u)); box-shadow: none; }
+.k-park:not(.far) .k-coin { opacity: 0; scale: .8; visibility: hidden; }
+.far :is(.tn, .k-tag) { visibility: hidden; }  .far .k-nut .fig { display: none; }
+.mid .tn:not(.here, .last) .tnm { display: none; }
+.mid .k-nut::after { content: ""; position: absolute; inset: -20px; border-radius: 50%; } .mid .k-tag::before { inset: -18px -6px; }                 /* small from here, but still a finger wide */
+
+/* it grows when you come in: leaves from the bottom up, then the boards */
+.k-grow .k-crown { animation: k-leaf .55s var(--spring) backwards; animation-delay: calc(var(--n) * 55ms); transform-box: fill-box; transform-origin: 50% 80%; } @keyframes k-leaf { from { transform: scale(.55); opacity: 0; } }
+.k-grow .k-board { animation: k-hang .4s var(--spring) backwards; animation-delay: calc(260ms + var(--n) * 50ms); } @keyframes k-hang { from { scale: .5; opacity: 0; } }
+.k-grow .k-coin { animation: k-hang .4s var(--spring) backwards; animation-delay: calc(180ms + var(--n) * 16ms); } .k-grow .k-hint { animation: fadein .3s .8s backwards; } .k-grow .k-bloom { animation: fadein .5s .35s backwards; }
+
+.k-tier { position: absolute; z-index: 2; transform: translate(0, -50%); font: 400 calc(60px * var(--u))/1 var(--display); white-space: nowrap; pointer-events: none; transition: opacity .2s; } .k-park:not(.far) .k-tier { opacity: 0; } .k-grow .k-tier { animation: k-hang .4s var(--spring) backwards; animation-delay: calc(120ms + var(--n) * 70ms); }
+
+/* over the map */
+.k-hud { position: absolute; inset: 0 0 auto; z-index: 2; display: flex; align-items: flex-start; gap: 10px; padding: calc(var(--safe-t) + 10px) var(--side-r) 0 var(--side-l); pointer-events: none; } .k-hud button { pointer-events: auto; }
+.k-title { flex: 1; min-width: 0; display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 7px 12px; } .k-title .k-total { grid-column: 1 / -1; } .k-title h1 { font-size: 42px; line-height: 1; } .k-title .k-total { width: 214px; }
+.k-tools { display: flex; gap: 10px; margin-left: auto; } .k-whole2, .k-where { display: none; } .k-whole2 { padding-inline: 14px; gap: 7px; white-space: nowrap; }
+.k-park:not(.far) :is(.k-title, .k-level) { display: none; } .k-park:not(.far) .k-whole2 { display: flex; }
+.k-park:not(.far) .k-where { flex: 1; min-width: 0; max-width: 260px; margin-inline: auto; min-height: 50px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 5px 6px 6px; } .k-where b { font-size: 18px; gap: 6px; } .k-where b::before { width: 13px; height: 13px; border-width: 2.5px; } .k-where span { font: 800 13px/1 var(--text); }
+.k-mine { position: absolute; z-index: 2; left: 50%; bottom: calc(var(--navh) + var(--safe-b) + var(--host-badge) + 14px); translate: -50% 0; gap: 7px; white-space: nowrap; } .k-mine[hidden], .k-park.far .k-mine { display: none; } .k-mine[data-to=up] .ic { rotate: 180deg; } .k-mine[data-to=left] .ic { rotate: 90deg; } .k-mine[data-to=right] .ic { rotate: -90deg; }
+.k-new { position: absolute; z-index: 2; left: var(--side-l); right: var(--side-r); bottom: calc(var(--navh) + var(--safe-b) + var(--host-badge) + 14px); }
+.k-new .btn { width: 100%; max-width: 420px; margin-inline: auto; } body:has(.f-pill) :is(.k-mine, .k-new) { bottom: calc(var(--navh) + var(--safe-b) + var(--host-badge) + 84px); }
+.k-toprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---- Skills as a list: the row of stations */
+.k-top { display: grid; gap: 16px; }
+.k-top h1 { font-size: 42px; line-height: 1; margin-top: 4px; }
+.k-total { height: 30px; border-radius: 15px; border: 3px solid var(--out); background: light-dark(#1B4468, #0D1D3F); }
+.k-total b { font-size: 16px; }
+.k-station { position: relative; }
+.k-sign { position: relative; z-index: 0; width: min(100% - 40px, 320px); margin: 34px auto 20px; padding: 10px 16px 11px; display: grid; justify-items: center; gap: 4px; border-radius: 16px; }
+/* two ropes up to whatever hangs above, tied through a knot on the board */
+.k-sign::before, .k-sign::after { content: ""; position: absolute; bottom: calc(100% - 12px); width: 5px; height: 48px; border-radius: 3px; background: repeating-linear-gradient(45deg, var(--rope) 0 3px, color-mix(in srgb, var(--rope) 65%, #000) 3px 5px); }
+.k-sign::before { left: 28px; } .k-sign::after { right: 28px; }
+.k-sign i { position: absolute; top: 7px; left: 24px; right: 24px; height: 13px; background: radial-gradient(circle at 6.5px 50%, var(--rope) 0 6px, transparent 7px), radial-gradient(circle at calc(100% - 6.5px) 50%, var(--rope) 0 6px, transparent 7px); z-index: 1; }
+.k-sign h2 { display: flex; align-items: center; gap: 10px; font-size: 26px; line-height: 1.1; }
+.k-sign h2::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.55) 0 3px, transparent 4px), var(--g); border: 3px solid #fff; box-shadow: 0 2px 0 var(--wood-lip); }
+.k-sign > span { font-size: 14px; font-weight: 800; line-height: 1; padding: 5px 10px; border-radius: 9px; background: rgba(16,40,61,.74); color: #fff; }
+.k-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+.k-card { display: flex; flex-direction: column; min-width: 0; background: var(--card); border-radius: 20px; box-shadow: 0 6px 0 var(--g-lip); padding: 5px; text-align: center; transition: transform .09s ease-out, box-shadow .09s ease-out; }
+.k-card:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--g-lip); }
+.k-stage { position: relative; display: block; height: 106px; border-radius: 15px; background: radial-gradient(ellipse 62% 13% at 50% 91%, color-mix(in srgb, var(--g) 55%, transparent) 0 98%, transparent), radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--g) 26%, var(--card)), color-mix(in srgb, var(--g) 46%, var(--card))); }
+.k-stage .fig { width: 100%; height: 100%; padding: 4px; }
+.k-badge { position: absolute; top: 6px; left: 6px; min-width: 30px; height: 30px; border-radius: 11px; display: grid; place-items: center; background: #fff; color: #14314A; font: 400 17px/1 var(--display); font-style: normal; box-shadow: 0 3px 0 var(--g-lip); }
+.k-won { background: var(--gold); color: var(--gold-ink); box-shadow: 0 3px 0 var(--gold-lip); } .k-won .ic { width: 19px; height: 19px; fill: currentColor; }
+.k-disc { position: absolute; inset: 0; margin: auto; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #14314A; color: #fff; border: 3px solid #fff; box-shadow: 0 4px 0 rgba(16,40,61,.3); }
+.k-shut .k-stage .fig { opacity: .55; }
+.k-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; gap: 8px; padding: 8px 6px 6px; }
+.k-info > b { font: 400 18px/1.1 var(--display); text-wrap: balance; }
+.k-info .bar { height: 22px; border-radius: 11px; } .k-info .bar i { border-radius: 11px; }
+.k-after { font-size: 14px; line-height: 1.25; font-weight: 800; color: var(--ink-2); min-height: 22px; text-wrap: balance; }
+.k-full { box-shadow: 0 6px 0 var(--gold-lip), 0 0 0 3px var(--gold); } .k-full:active { box-shadow: 0 1px 0 var(--gold-lip), 0 0 0 3px var(--gold); }
+.k-gold { --g: var(--gold); }
+/* the odd one out lies across the station */
+.k-grid > .k-card:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: stretch; }
+.k-grid > .k-card:last-child:nth-child(odd) .k-stage { width: calc(50% - 8px); flex: none; }
+.k-grid > .k-card:last-child:nth-child(odd) .k-info { justify-content: center; gap: 12px; padding: 8px 10px; }
+
+/* ---- One ladder: the climb */
+.k-ladder { display: flex; flex-direction: column; background: var(--grass-2);
+  --k-sky-0: light-dark(#CDF1FF, #3A6EA8); --k-sky-1: light-dark(#63C2FF, #22497F); --k-sky-2: light-dark(#2C7FE0, #132B60); --k-sky-3: light-dark(#20418F, #0A1640); --k-sky-4: light-dark(#0C1440, #04081C); }
+.k-head { position: sticky; top: 0; height: 0; z-index: 5; }
+.k-head::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--safe-t) + 92px); background: linear-gradient(rgba(12,30,62,.82) 0 calc(var(--safe-t) + 62px), transparent); pointer-events: none; }
+.k-head .topbar { position: relative; max-width: 560px; margin-inline: auto; }
+.k-head .topbar > .t { font-size: 22px; line-height: 1.1; padding: 12px 8px 13px; min-height: 48px; }
+.k-count { flex: none; min-width: 58px; min-height: 40px; display: grid; place-items: center; padding: 0 10px; border-radius: 13px; background: rgba(16,40,61,.82); color: #fff; font: 400 17px/1 var(--display); box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+.k-lockcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; margin: 4px var(--side-r) 0 var(--side-l); padding: 14px; max-width: 528px; }
+.k-lockcard .k-disc { position: static; margin: 0; width: 44px; height: 44px; border: 0; box-shadow: none; }
+.k-lockcard p { font-size: 15px; line-height: 1.35; }
+.k-lockcard .btn { grid-column: 1 / -1; min-height: 46px; }
+@media (min-width: 560px) { .k-lockcard { margin-inline: auto; width: 528px; } }
+.k-world { flex: 1 0 auto; position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: clip; padding-top: calc(var(--safe-t) + 190px);
+  background: linear-gradient(to top, var(--k-sky-0) 120px, var(--k-sky-1) 34%, var(--k-sky-2) 60%, var(--k-sky-3) 80%, var(--k-sky-4) calc(100% - 140px)); }
+.k-locked .k-world { padding-top: calc(var(--safe-t) + 290px); }
+.k-stars { position: absolute; inset: 0 0 auto; width: 100%; height: 480px; }
+.k-moon { position: absolute; top: calc(var(--safe-t) + 98px); right: 13%; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset -12px 8px 0 #FFF0BA; transform: rotate(8deg); }
+.k-locked .k-moon { display: none; }
+.k-cloud { position: absolute; opacity: .8; } .k-cloud svg { width: 100%; fill: light-dark(#FFFFFF, #6F93CC); } .k-cloud:nth-of-type(n+4) { opacity: .34; }
+.k-ground { position: absolute; inset: auto 0 0; width: 100%; height: 190px; }
+.k-col { position: relative; width: 100%; max-width: 560px; margin-inline: auto; }
+.k-climb { position: relative; margin-bottom: 112px; }
+/* the two rails: left edges 34px and 138px, from above the top rung down into the grass */
+.k-climb::before, .k-climb::after { content: ""; position: absolute; top: -46px; bottom: -58px; width: 14px; border-radius: 7px 7px 4px 4px;
+  background: repeating-linear-gradient(180deg, transparent 0 37px, rgba(70,35,8,.22) 37px 40px, transparent 40px 71px), linear-gradient(90deg, var(--wood-hi) 0 4px, var(--wood) 4px 9px, var(--wood-lip) 9px); box-shadow: 0 0 0 2px rgba(50,25,5,.35); }
+.k-climb::before { left: 34px; } .k-climb::after { left: 138px; }
+.k-climb ol { position: relative; z-index: 1; }
+.k-step { position: relative; }
+.node { position: relative; display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: end; width: 100%; min-height: 128px; padding: 6px 14px 40px 0; }
+.k-rung { position: absolute; left: 22px; width: 142px; bottom: 13px; height: 25px; border-radius: 9px; box-shadow: 0 5px 0 var(--wood-lip), 0 9px 10px rgba(20,10,0,.22); display: grid; place-items: center; }
+.k-rung::before, .k-rung::after { content: ""; position: absolute; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--steel); box-shadow: inset 0 0 0 1.5px var(--steel-lip); }
+.k-rung::before { left: 15.5px; } .k-rung::after { right: 15.5px; }
+.k-rung i { font: 400 17px/1 var(--display); font-style: normal; padding-top: 2px; }
+.k-seat { position: relative; justify-self: start; margin-left: calc(93px - 42px); transition: transform .1s ease-out; }
+.node:active .k-seat { transform: translateY(3px) scale(.97); }
+.k-seat .tile { border: 4px solid #fff; box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--g) 40%, transparent), 0 4px 0 var(--g-lip); }
+.k-grey .tile { border-color: #B8C8DD; box-shadow: 0 4px 0 #52688A; }
+.k-todo .k-seat .fig { opacity: .85; }
+.k-tick { position: absolute; top: -8px; right: -9px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #1C9B4B; color: #fff; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(10,50,25,.35); }
+.k-tick .ic { width: 18px; height: 18px; stroke-width: 4; }
+.k-text { align-self: center; min-width: 0; display: grid; justify-items: start; gap: 7px; }
+.k-text > b { font: 400 20px/1.1 var(--display); text-wrap: balance; letter-spacing: .3px; }
+.k-todo .k-text > b { color: #DCE8F8; }
+.k-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.k-pills > span { font-size: 14px; font-weight: 800; line-height: 1.2; padding: 4px 9px; border-radius: 9px; background: rgba(16,40,61,.76); color: #fff; }
+.k-done .k-pills > span + span { background: #12713A; }
+.k-todo .k-pills > span { color: #D3E0F2; }
+/* your rung */
+.k-cur .node { padding-top: 22px; }
+.k-cur .k-seat { margin-left: calc(93px - 58px); margin-bottom: 1px; }
+.k-cur .k-seat .tile { border: 5px solid var(--gold); box-shadow: 0 0 0 3px var(--gold-lip), 0 7px 0 3px var(--gold-lip), 0 0 28px 8px rgba(255,214,90,.55); }
+.k-here { position: relative; align-self: center; min-width: 0; display: grid; gap: 7px; margin-left: 2px; padding: 11px 12px 12px; border-radius: 18px; background: #fff; color: #14314A; box-shadow: 0 5px 0 rgba(16,40,61,.28); }
+.k-here::before { content: ""; position: absolute; left: -10px; top: 50%; margin-top: -10px; border: 10px solid transparent; border-right-color: #fff; border-left: 0; }
+.k-you { justify-self: start; font-size: 14px; font-weight: 900; line-height: 1.2; padding: 3px 9px; border-radius: 8px; background: var(--gold); color: var(--gold-ink); }
+.k-here > b { font: 400 21px/1.1 var(--display); text-wrap: balance; }
+.k-here .bar { height: 22px; border-radius: 11px; background: #CFE0EA; }
+.k-goal { font-size: 15px; font-weight: 800; line-height: 1; color: #48637A; }
+/* a wooden arrow where another ladder branches off */
+.k-branch .k-text, .k-branch .k-here { margin-bottom: calc(var(--signs) * 50px - 34px); }
+.k-signs { position: absolute; left: 164px; bottom: 3px; z-index: 2; display: grid; justify-items: start; gap: 6px; }
+.k-arrow { display: block; min-height: 44px; filter: drop-shadow(0 4px 0 var(--wood-lip)); transition: transform .09s; }
+.k-arrow:active { transform: translateY(3px); }
+.k-arrow span { display: flex; align-items: center; min-height: 44px; padding: 2px 30px 2px 14px; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
+  background: linear-gradient(var(--wood-hi) 0 5px, transparent 5px), var(--wood); color: var(--wood-ink); border-radius: 8px 0 0 8px; font: 400 17px/1.1 var(--display); }
+/* the flag stands on the top of the right rail */
+.k-flag { position: absolute; z-index: 1; left: 138.5px; bottom: calc(100% + 34px); width: 90px; height: 96px; overflow: visible; }
+.k-cloth { fill: var(--g); stroke: #fff; stroke-width: 3; stroke-linejoin: round; } .k-flagstar { fill: #fff; }
+.k-complete .k-cloth { fill: var(--gold); stroke: var(--gold-lip); } .k-complete .k-flagstar { fill: #fff; stroke: var(--gold-lip); stroke-width: 2; stroke-linejoin: round; }
+.k-summit { position: absolute; left: 45px; bottom: calc(100% - 8px); width: 96px; height: 92px; z-index: 2; } .k-summit .rep .r-body { animation: none; }
+.k-feet { position: absolute; left: 0; bottom: -62px; width: 186px; height: 26px; z-index: 1; pointer-events: none; }
+.k-tray { position: sticky; bottom: 0; z-index: 5; margin-top: -22px; padding: 14px var(--side-r) calc(16px + var(--safe-b) + var(--host-badge)) var(--side-l); border-radius: 22px 22px 0 0; background: light-dark(#1B4468, #0C1A3A); box-shadow: 0 -4px 0 light-dark(#12324E, #060F24); }
+.k-tray .btn { width: 100%; max-width: 528px; margin-inline: auto; min-height: 58px; }
+.k-complete .k-climb { margin-bottom: calc(112px + var(--safe-b) + var(--host-badge)); }
+.k-in .k-climb ol, .k-in .k-flag { animation: k-rise .38s cubic-bezier(.2,.9,.3,1) backwards; }
+@keyframes k-rise { from { transform: translateY(46px); opacity: 0; } }
+
+/* ---- One step: the card */
+.k-panel.sheet { padding-top: 0; }
+.k-x { position: sticky; top: 0; height: 0; z-index: 3; }
+.k-x .ib { position: absolute; right: 0; top: 14px; background: #fff; color: #14314A; box-shadow: 0 4px 0 var(--g-lip); }
+.k-big { position: relative; height: 220px; margin: 0 calc(-1 * var(--side-r)) 18px calc(-1 * var(--side-l)); border-radius: 28px 28px 0 0; box-shadow: inset 0 -6px 0 color-mix(in srgb, var(--g) 60%, transparent);
+  background: radial-gradient(ellipse 34% 8% at 50% 90%, color-mix(in srgb, var(--g) 62%, transparent) 0 98%, transparent), radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--g) 26%, var(--card)), color-mix(in srgb, var(--g) 46%, var(--card))); }
+.k-big .fig { width: 100%; height: 100%; padding: 8px 8px 12px; }
+.k-panel h2 { font-size: 30px; line-height: 1.08; }
+.k-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.k-tags .tag { gap: 5px; min-height: 30px; } .k-tags .ic { width: 16px; height: 16px; stroke-width: 3.5; }
+.k-tags .k-state-cur { background: var(--gold); color: var(--gold-ink); }
+.k-tags .k-state-done { background: #12713A; color: #fff; }
+.k-tags .k-state-todo { background: var(--card-2); color: var(--ink-2); }
+.k-warn { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-size: 15px; line-height: 1.35; }
+.k-slots { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+.k-slots li { position: relative; flex: 1 1 0; min-width: 0; max-width: 140px; height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 18px; overflow: hidden; background: light-dark(#CFE0EA, #0D1D3F); box-shadow: inset 0 3px 0 rgba(0,0,0,.16), 0 5px 0 var(--lip); }
+.k-slots i { position: absolute; inset: auto 0 0; height: calc(var(--v) * 100%); background: linear-gradient(rgba(255,255,255,.4) 0 6px, transparent 6px), var(--g); }
+.k-slots b { position: relative; font: 400 44px/1 var(--display); -webkit-text-stroke-width: 6px; }
+.k-slots li > span:last-child { position: relative; font: 400 18px/1.1 var(--display); -webkit-text-stroke-width: 4px; }
+.k-slots .k-hit { box-shadow: 0 5px 0 var(--gold-lip), 0 0 0 3px var(--gold-lip); } .k-slots .k-hit i { background: linear-gradient(var(--gold-hi), var(--gold) 45%); }
+.k-msg { margin-top: 14px; font-size: 15px; line-height: 1.4; color: var(--ink-2); } .k-msg b { color: var(--ink); }
+.k-master { margin-top: 10px; font-size: 17px; line-height: 1.4; } .k-master b { font-weight: 900; }
+.k-actions { margin-top: 16px; gap: 16px; }
+.k-xp { margin-top: 12px; text-align: center; }
+.k-sec { margin-top: 28px; } .k-sec h3 { font-size: 22px; margin-bottom: 14px; }
+.k-cues { counter-reset: k; display: grid; gap: 12px; margin-bottom: 18px; }
+.k-cues li { counter-increment: k; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; line-height: 1.35; }
+.k-cues li::before { content: counter(k); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--g); box-shadow: 0 4px 0 var(--g-lip); color: #fff; font: 400 21px/1 var(--display); -webkit-text-stroke: 4px var(--g-lip); paint-order: stroke fill; }
+.k-eta { display: flex; gap: 10px; margin-top: 16px; line-height: 1.4; } .k-eta .ic { width: 20px; height: 20px; margin-top: 1px; }
+.k-hist { padding: 14px 10px 10px; border-radius: 16px; background: var(--card-2); margin-bottom: 10px; }
+.k-plot { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 6px; height: 130px; }
+.k-plot span { position: relative; flex: 1 1 0; max-width: 42px; height: calc(var(--v) * 108px); min-height: 8px; border-radius: 8px 8px 4px 4px; background: linear-gradient(rgba(255,255,255,.4) 0 5px, transparent 5px), var(--g); }
+.k-plot span.k-hit { background: linear-gradient(var(--gold-hi), var(--gold) 45%); box-shadow: inset 0 0 0 2px var(--gold-lip); }
+.k-plot b { position: absolute; z-index: 2; left: 50%; translate: -50% 0; bottom: calc(100% + 3px); padding: 0 3px; border-radius: 5px; background: var(--card-2); font: 400 15px/1 var(--display); }
+.k-target { position: absolute; left: 0; right: 0; bottom: calc(var(--t) * 108px); border-top: 3px dashed var(--ink); opacity: .55; z-index: 1; }
+.k-panel .byhand { margin-top: 28px; padding: 6px 12px; border-radius: 16px; }
+.k-panel .byhand[open] { padding-bottom: 16px; }
+.k-panel summary { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 800; cursor: pointer; list-style: none; user-select: none; }
+.k-panel summary::-webkit-details-marker { display: none; }
+.k-panel summary > span { flex: 1; } .k-panel .byhand[open] summary > .ic:last-child { transform: rotate(180deg); }
+.k-panel form { display: grid; gap: 14px; padding-top: 8px; }
+.k-panel .sets { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.k-panel .sets label { display: grid; gap: 4px; width: 70px; font-size: 14px; font-weight: 800; color: var(--ink-2); text-align: center; }
+.k-panel .sets input { height: 56px; text-align: center; font: 400 24px/1 var(--display); color: var(--ink); background: var(--card); padding: 0 4px; }
+.k-panel .addset { width: 48px; height: 48px; margin-bottom: 4px; border-radius: 15px; display: grid; place-items: center; text-align: center; background: var(--card); box-shadow: 0 4px 0 var(--lip); font: 400 28px/1 var(--display); }
+.k-panel .addset:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lip); }
+.k-panel .qfill { display: flex; flex-wrap: wrap; gap: 10px; }
+.k-panel .qfill .chip { font-size: 15px; }
+.k-whole { width: 100%; margin-top: 22px; }
